@@ -38,3 +38,36 @@ describe('respaldo', () => {
     expect(nombreArchivoRespaldo(new Date('2026-12-11T10:00:00Z'))).toBe('appgym-respaldo-2026-12-11.json')
   })
 })
+
+describe('migración v1 → v2', () => {
+  it('convierte un respaldo v1 sin perder lesiones ni disponibilidad', () => {
+    const v1 = {
+      version: 1,
+      perfil: { nombre: 'Ana', disciplina: 'enduro', experiencia: 'experto', pesoKg: 70 },
+      salud: {
+        lesiones: [
+          { id: 'a', zona: 'rodilla', lado: 'derecho', descripcion: 'LCA', estado: 'en_recuperacion', dolor: 3, evitar: [] },
+          { id: 'b', zona: 'espalda_baja', lado: 'ambos', descripcion: '', estado: 'cronica', dolor: 1, evitar: [] },
+          { id: 'c', zona: 'codo', lado: 'izquierdo', descripcion: 'epicondilitis', estado: 'activa', dolor: 2, evitar: [] },
+        ],
+      },
+      bicicleta: null,
+      ambiente: { lugar: 'mixto', equipamiento: [] },
+      foco: { temporada: 'pretemporada', objetivos: ['potencia'] },
+      disponibilidad: { diasGym: ['lun', 'jue'], minutosPorSesion: 45, diasBici: ['sab'] },
+      planes: [],
+      registros: [],
+    }
+    const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: v1 }))
+    expect(d.version).toBe(SCHEMA_VERSION)
+    expect(d.perfil).toMatchObject({ nombre: 'Ana', nivel: 'intermedio', pesoKg: 70 })
+    expect(d.salud.lesiones).toEqual([
+      { id: 'a', zona: 'rodilla', estado: 'actual', lado: 'derecho', descripcion: 'LCA' },
+      { id: 'b', zona: 'lumbar', estado: 'pasada', lado: 'ambos', descripcion: '' },
+    ])
+    expect(d.salud.notas).toContain('codo')
+    expect(d.ambiente).toEqual({ lugar: 'casa' })
+    expect(d.foco).toEqual({ focoPrincipal: 'potencia', fechaCarrera: undefined })
+    expect(d.disponibilidad).toEqual({ diasGym: ['lun', 'jue'], minutosSesion: 45, diasBici: [{ dia: 'sab', tipo: 'fuerte' }] })
+  })
+})

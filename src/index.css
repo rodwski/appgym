@@ -93,3 +93,59 @@ input, select {
 }
 .navegacion button { flex: 1; max-width: 200px; background: transparent; border: none; color: var(--tenue); }
 .navegacion button.activa { color: var(--acento); font-weight: 600; }
+
+/* ── Formularios del perfil y registro ── */
+fieldset.tarjeta, fieldset.subtarjeta { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+legend { font-weight: 600; font-size: 1.1rem; padding: 0 4px; color: var(--texto); }
+.subtarjeta { border: 1px solid var(--borde); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.tenue { color: var(--tenue); font-size: 0.9rem; margin: 0; }
+small { color: var(--tenue); }
+textarea {
+  font: inherit; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); resize: vertical;
+}
+input[type='range'] { min-height: 40px; padding: 0; accent-color: var(--primario); }
+.opciones { display: flex; flex-direction: column; gap: 4px; }
+.opciones.horizontal { flex-direction: row; flex-wrap: wrap; }
+.opcion { flex-direction: row !important; align-items: center; gap: 10px !important; min-height: 44px; color: var(--texto) !important; font-size: 1rem !important; }
+.opcion input { min-height: 0; width: 22px; height: 22px; accent-color: var(--primario); }
+.chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.chip { padding: 0; min-width: 0; }
+.chip.activo { background: var(--primario); border-color: var(--primario); color: #04210f; font-weight: 600; }
+.tabla-bici { display: flex; flex-direction: column; gap: 4px; }
+.fila-bici { flex-direction: row !important; align-items: center; justify-content: space-between; color: var(--texto) !important; font-size: 1rem !important; }
+.fila-bici select { width: 50%; }
+.aviso { margin: 0; padding: 8px 12px; border-left: 3px solid var(--acento); background: rgba(250, 204, 21, 0.08); border-radius: 6px; font-size: 0.92rem; }
+.avisos { margin: 8px 0 0; padding-left: 1.2em; color: #fde68a; font-size: 0.92rem; display: flex; flex-direction: column; gap: 4px; }
+button:disabled { opacity: 0.5; }
+
+/* ── Plan ── */
+.sesion { display: flex; flex-direction: column; gap: 8px; }
+.sesion.clase-dura { border-left: 4px solid #f97316; }
+.sesion.clase-media { border-left: 4px solid var(--acento); }
+.sesion.clase-suave { border-left: 4px solid var(--primario); }
+.cabecera-sesion { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cabecera-sesion h2 { margin: 0; }
+.titulo-sesion { margin: 0; color: var(--acento); font-weight: 600; }
+.insignia { font-size: 0.8rem; border: 1px solid var(--borde); border-radius: 999px; padding: 2px 10px; color: var(--tenue); white-space: nowrap; }
+.ejercicios { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; counter-reset: ej; }
+.ejercicio details { border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); }
+.ejercicio summary { list-style: none; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 48px; }
+.ejercicio summary::-webkit-details-marker { display: none; }
+.ejercicio summary .nombre { font-weight: 600; }
+.ejercicio summary .nombre::before { counter-increment: ej; content: counter(ej) '. '; color: var(--tenue); }
+.ejercicio summary .dosis { color: var(--tenue); font-size: 0.9rem; }
+.ejercicio summary .nota { color: var(--primario); font-size: 0.88rem; }
+.detalle { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.detalle p { margin: 0; }
+.mtb { color: #bbf7d0; }
+a.boton {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid var(--borde); background: #1e2921; color: var(--texto); text-decoration: none;
+}
+.alternativas ul { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.alternativas li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.registro h3 { margin: 0; }
+.series { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
+.series input { width: 100%; }

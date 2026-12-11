@@ -3,12 +3,14 @@ import type { DatosApp } from './domain/types'
 import { cargarDatos, guardarDatos, pedirAlmacenamientoPersistente } from './storage/almacen'
 import { Inicio } from './ui/Inicio'
 import { PerfilForm } from './ui/PerfilForm'
+import { PlanVista } from './ui/PlanVista'
 import { Respaldo } from './ui/Respaldo'
 
-type Pestana = 'inicio' | 'perfil' | 'respaldo'
+type Pestana = 'inicio' | 'plan' | 'perfil' | 'respaldo'
 
 const PESTANAS: { id: Pestana; etiqueta: string }[] = [
   { id: 'inicio', etiqueta: 'Inicio' },
+  { id: 'plan', etiqueta: 'Plan' },
   { id: 'perfil', etiqueta: 'Perfil' },
   { id: 'respaldo', etiqueta: 'Respaldo' },
 ]
@@ -34,6 +36,7 @@ export default function App() {
 
       <main className="contenido">
         {pestana === 'inicio' && <Inicio datos={datos} irA={setPestana} />}
+        {pestana === 'plan' && <PlanVista datos={datos} onCambio={setDatos} irAPerfil={() => setPestana('perfil')} />}
         {pestana === 'perfil' && <PerfilForm datos={datos} onCambio={setDatos} />}
         {pestana === 'respaldo' && <Respaldo datos={datos} onReemplazar={setDatos} />}
       </main>
@@ -45,7 +48,10 @@ export default function App() {
             type="button"
             className={pestana === p.id ? 'activa' : ''}
             aria-current={pestana === p.id ? 'page' : undefined}
-            onClick={() => setPestana(p.id)}
+            onClick={() => {
+              setPestana(p.id)
+              window.scrollTo({ top: 0 })
+            }}
           >
             {p.etiqueta}
           </button>

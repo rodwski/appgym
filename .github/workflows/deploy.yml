@@ -23,6 +23,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: python3 tools/validar_biblioteca.py src/data/ejercicios.json
       - run: npm run lint
       - run: npm test
       - run: npm run build

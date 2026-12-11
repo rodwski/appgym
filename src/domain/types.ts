@@ -1,12 +1,16 @@
 /**
  * Modelo de datos de APPGYM.
  * Todo se guarda solo en el teléfono. Fechas en formato ISO (YYYY-MM-DD o ISO completo).
+ *
+ * v2: el perfil usa los mismos valores que el motor de reglas (APP-1):
+ * nivel de gimnasio, 6 zonas de lesión con estado actual/pasada, 4 ambientes,
+ * foco principal y días en bici marcados como suaves o fuertes.
  */
 
-export const SCHEMA_VERSION = 1 as const
+export const SCHEMA_VERSION = 2 as const
 
 export type Disciplina = 'enduro' | 'downhill' | 'ambas'
-export type NivelExperiencia = 'intermedio' | 'avanzado' | 'experto'
+export type Nivel = 'basico' | 'intermedio' | 'avanzado'
 export type DiaSemana = 'lun' | 'mar' | 'mie' | 'jue' | 'vie' | 'sab' | 'dom'
 
 export const DIAS_SEMANA: readonly DiaSemana[] = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom']
@@ -21,42 +25,46 @@ export const NOMBRE_DIA: Record<DiaSemana, string> = {
   dom: 'Domingo',
 }
 
+export const NOMBRE_NIVEL: Record<Nivel, string> = {
+  basico: 'Básico',
+  intermedio: 'Intermedio',
+  avanzado: 'Avanzado',
+}
+
 export interface Perfil {
   nombre: string
-  fechaNacimiento?: string
+  /** Edad en años (la usa el motor: ≥ 50 separa más las sesiones duras). */
+  edad?: number
   pesoKg?: number
   alturaCm?: number
   disciplina: Disciplina
-  experiencia: NivelExperiencia
-  aniosEntrenandoGym?: number
+  /** Nivel de entrenamiento en gimnasio (no de manejo). */
+  nivel: Nivel
 }
 
-export type ZonaCorporal =
-  | 'cuello'
-  | 'hombro'
-  | 'codo'
-  | 'muneca'
-  | 'espalda_alta'
-  | 'espalda_baja'
-  | 'cadera'
-  | 'rodilla'
-  | 'tobillo'
-  | 'otra'
+export type Zona = 'rodilla' | 'hombro' | 'lumbar' | 'muneca' | 'tobillo' | 'cuello'
+export const ZONAS: readonly Zona[] = ['rodilla', 'hombro', 'lumbar', 'muneca', 'tobillo', 'cuello']
+export const NOMBRE_ZONA: Record<Zona, string> = {
+  rodilla: 'rodilla',
+  hombro: 'hombro',
+  lumbar: 'zona lumbar',
+  muneca: 'muñeca',
+  tobillo: 'tobillo',
+  cuello: 'cuello',
+}
 
+/** actual = duele o está en recuperación; pasada = zona a proteger. */
+export type EstadoLesion = 'actual' | 'pasada'
 export type Lado = 'izquierdo' | 'derecho' | 'ambos' | 'no_aplica'
-export type EstadoLesion = 'activa' | 'en_recuperacion' | 'cronica' | 'resuelta'
 
 export interface Lesion {
   id: string
-  zona: ZonaCorporal
+  zona: Zona
+  estado: EstadoLesion
   lado: Lado
   descripcion: string
-  estado: EstadoLesion
-  /** 0 = sin dolor, 10 = máximo */
-  dolor: number
-  fechaInicio?: string
-  /** Movimientos a evitar (texto libre por ahora; el motor de reglas los usará después). */
-  evitar: string[]
+  /** true si la agregó la app porque se registró dolor en una sesión. */
+  porDolorRegistrado?: boolean
 }
 
 export interface Salud {
@@ -73,83 +81,152 @@ export interface Bicicleta {
   rodado?: '27.5' | '29' | 'mullet'
 }
 
-export type Equipamiento =
-  | 'barra'
-  | 'mancuernas'
-  | 'kettlebell'
-  | 'banda_elastica'
-  | 'barra_dominadas'
-  | 'banco'
-  | 'rack'
-  | 'polea'
-  | 'trx'
-  | 'peso_corporal'
-
-export interface Ambiente {
-  lugar: 'gimnasio' | 'casa' | 'mixto'
-  equipamiento: Equipamiento[]
+export type LugarEntreno = 'gimnasio' | 'casa' | 'sin_equipo' | 'exterior'
+export const NOMBRE_LUGAR: Record<LugarEntreno, string> = {
+  gimnasio: 'Gimnasio completo',
+  casa: 'Casa con poco equipo',
+  sin_equipo: 'Sin equipo',
+  exterior: 'Exterior',
 }
 
-export type Temporada = 'pretemporada' | 'temporada' | 'transicion' | 'fuera_temporada'
-export type ObjetivoFoco = 'fuerza' | 'potencia' | 'resistencia' | 'movilidad' | 'prevencion'
+export interface Ambiente {
+  lugar: LugarEntreno
+}
+
+export type FocoPrincipal = 'fuerza' | 'potencia' | 'resistencia' | 'movilidad' | 'tecnica' | 'prevencion' | 'carrera'
+export const NOMBRE_FOCO: Record<FocoPrincipal, string> = {
+  fuerza: 'Fuerza',
+  potencia: 'Potencia',
+  resistencia: 'Resistencia',
+  movilidad: 'Movilidad',
+  tecnica: 'Técnica',
+  prevencion: 'Prevención de lesiones',
+  carrera: 'Preparar una carrera',
+}
 
 export interface Foco {
-  temporada: Temporada
-  objetivos: ObjetivoFoco[]
-  proximaCarrera?: string
+  focoPrincipal: FocoPrincipal
+  /** YYYY-MM-DD */
+  fechaCarrera?: string
+}
+
+/** suave: rodaje < 90 min sin descenso exigente. fuerte: enduro/DH, bike park, salida larga o carrera. */
+export type TipoDiaBici = 'suave' | 'fuerte'
+
+export interface DiaBici {
+  dia: DiaSemana
+  tipo: TipoDiaBici
 }
 
 export interface Disponibilidad {
   diasGym: DiaSemana[]
-  minutosPorSesion: number
-  diasBici: DiaSemana[]
+  minutosSesion: number
+  diasBici: DiaBici[]
 }
 
-export type TipoBloque = 'calentamiento' | 'principal' | 'accesorio' | 'core' | 'movilidad' | 'vuelta_calma'
+// ───────────────────────── Plan ─────────────────────────
+
+export type CodigoPlantilla = 'F1' | 'F2' | 'P' | 'P2' | 'R' | 'M' | 'T'
+export type ClaseSesion = 'DURA' | 'MEDIA' | 'SUAVE'
+export type BloqueEspacio =
+  | 'activacion'
+  | 'principal'
+  | 'accesorio'
+  | 'core'
+  | 'acondicionamiento'
+  | 'movilidad'
+  | 'tecnica'
+  | 'circuito'
+
+/** Cómo se cuenta cada serie en la vista y en el registro. */
+export type Unidad = 'reps' | 'reps_lado' | 'segundos' | 'segundos_lado' | 'metros' | 'intervalos' | 'circuito'
 
 export interface EjercicioPlan {
-  id: string
-  nombre: string
-  bloque: TipoBloque
+  ejercicioId: string
+  /** Índice del espacio en la plantilla (0 = espacio 1). */
+  espacio: number
+  bloque: BloqueEspacio
   series: number
-  repeticiones: string
-  descansoSeg?: number
-  notas?: string
+  unidad: Unidad
+  /** Rango base de la tabla §6 (reps, segundos o metros por serie). */
+  rangoMin: number
+  rangoMax: number
+  /** Objetivo de esta semana por serie (reps, segundos o metros). */
+  objetivo: number
+  /** Intervalos y circuito: segundos de trabajo / pausa. */
+  trabajoSeg?: number
+  pausaSeg?: number
+  descanso: string
+  rpeMin: number
+  rpeMax: number
+  cargaKg?: number
+  cargable: boolean
+  /** Potencia o técnica: la progresión no sube repeticiones (§8.4). */
+  calidad?: boolean
+  /** Contadores de progresión (§8, §9.2). */
+  semanasFallo: number
+  semanasSinProgreso: number
+  semanasRpeBajo: number
+  /** Llegó a 1,5 × el rango: cambia a la versión más difícil en el próximo mesociclo. */
+  listoParaProgresar?: boolean
+  avisos: string[]
+  /** Indicación de progresión para esta semana (por ejemplo, "Sube 2,5 kg"). */
+  nota?: string
 }
 
 export interface SesionPlan {
+  id: string
   dia: DiaSemana
+  plantilla: CodigoPlantilla
   titulo: string
+  clase: ClaseSesion
+  nota?: string
   ejercicios: EjercicioPlan[]
+  avisos: string[]
 }
+
+export type TipoSemana = 'carga' | 'descarga' | 'carrera' | 'repetida'
 
 export interface PlanSemanal {
   id: string
   /** Lunes de la semana, YYYY-MM-DD */
   semanaInicio: string
   creadoEn: string
+  /** Contador global de semanas generadas (1, 2, 3…). */
+  numeroSemana: number
+  mesocicloId: string
+  /** Semanas de carga ya hechas en este mesociclo antes de esta (0 = primera). */
+  semanasCargaPrevias: number
+  tipo: TipoSemana
   sesiones: SesionPlan[]
+  avisos: string[]
+  /** La semana tiene o precede a una carrera (para §7 y §9.2.4). */
+  conCarrera?: boolean
+  cerrada?: boolean
 }
 
-export interface SerieRegistrada {
-  repeticiones: number
-  cargaKg?: number
-}
+// ───────────────────────── Registro ─────────────────────────
 
 export interface EjercicioRegistrado {
   ejercicioId: string
-  nombre: string
-  series: SerieRegistrada[]
+  espacio: number
+  /** Reps, segundos o metros logrados en cada serie hecha. */
+  valores: number[]
+  cargaKg?: number
+  /** Esfuerzo percibido 1–10 del ejercicio. */
+  rpe?: number
+  /** Zona donde hubo dolor, si hubo. */
+  dolor?: Zona | null
 }
+
+export type Completada = 'si' | 'parcial' | 'no'
 
 export interface RegistroSesion {
   id: string
+  planId: string
+  sesionId: string
   fecha: string
-  planId?: string
-  dia?: DiaSemana
-  /** Esfuerzo percibido 1–10 */
-  rpe?: number
-  duracionMin?: number
+  completada: Completada
   ejercicios: EjercicioRegistrado[]
   notas?: string
 }
@@ -164,6 +241,8 @@ export interface DatosApp {
   disponibilidad: Disponibilidad | null
   planes: PlanSemanal[]
   registros: RegistroSesion[]
+  /** Enlaces de vídeo elegidos por el piloto, por id de ejercicio. */
+  videos: Record<string, string>
 }
 
 export function datosVacios(): DatosApp {
@@ -177,5 +256,6 @@ export function datosVacios(): DatosApp {
     disponibilidad: null,
     planes: [],
     registros: [],
+    videos: {},
   }
 }

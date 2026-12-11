@@ -27,11 +27,18 @@ npm run preview    # sirve dist/ para probar el service worker
 
 ## Estructura
 
-- `src/domain/types.ts` — modelo de datos tipado (perfil, salud/lesiones, bici, ambiente, foco, disponibilidad, plan semanal, registro de sesiones).
+- `src/domain/types.ts` — modelo de datos tipado (esquema v2; `migracion.ts` convierte respaldos v1).
+- `src/data/ejercicios.json`, `src/data/plantillas.json` — biblioteca v1 (80 ejercicios) y plantillas de sesión del Especialista MTB.
+- `src/motor/` — motor de reglas sin IA:
+  - `elegibilidad.ts` (§1 filtros por ambiente, nivel, lesiones y dolor), `seleccion.ts` (§2 sustitución, §4.3 elección determinista),
+  - `ubicacion.ts` (§4.2 reparto y §5 ubicación respecto de los días en bici), `dosis.ts` (§6 volumen),
+  - `generar.ts` (arma la semana, §4.4 recorte por duración, §7 carrera), `progresion.ts` (§8 progresión, §8.5 adherencia, §9 descarga),
+  - `textoIA.ts` (texto del botón «Copiar para revisar con IA»; no se envía a ningún servicio).
+- `tools/` — `validar_biblioteca.py` (corre en CI), `simular.py` (referencia en Python) y `fixture_simular.py`, que genera el fixture con el que las pruebas comprueban que el motor TS elige igual que la referencia.
 - `src/storage/almacen.ts` — persistencia local.
 - `src/storage/respaldo.ts` — exportar/importar respaldo con validación.
 - `src/ui/` — pantallas.
 
 ## Publicación
 
-GitHub Actions (`.github/workflows/deploy.yml`) corre lint, pruebas y build en cada push y publica `dist/` en GitHub Pages cuando el push es a `main`.
+GitHub Actions (`.github/workflows/deploy.yml`) valida la biblioteca, corre lint, pruebas y build en cada push y publica `dist/` en GitHub Pages cuando el push es a `main`.

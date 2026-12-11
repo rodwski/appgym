@@ -1,3 +1,4 @@
+import { migrarV1 } from '../domain/migracion'
 import { SCHEMA_VERSION, type DatosApp } from '../domain/types'
 
 export const APP_ID = 'appgym'
@@ -73,7 +74,10 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
   if (!Array.isArray(d.planes) || !Array.isArray(d.registros)) {
     throw new ErrorRespaldo('Faltan los planes o registros en el respaldo.')
   }
-  // Aquí irán las migraciones cuando SCHEMA_VERSION suba.
+  if (d.version < 2) return migrarV1(d)
+  if (d.videos !== undefined && !esObjeto(d.videos)) {
+    throw new ErrorRespaldo('Los enlaces de vídeo del respaldo no son válidos.')
+  }
   return {
     version: SCHEMA_VERSION,
     perfil: (d.perfil ?? null) as DatosApp['perfil'],
@@ -84,5 +88,6 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     disponibilidad: (d.disponibilidad ?? null) as DatosApp['disponibilidad'],
     planes: d.planes as DatosApp['planes'],
     registros: d.registros as DatosApp['registros'],
+    videos: (d.videos ?? {}) as DatosApp['videos'],
   }
 }

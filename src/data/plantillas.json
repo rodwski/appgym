@@ -1,0 +1,444 @@
+{
+  "F1": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "abduccion_cadera",
+        "hombro",
+        "core_antirrotacion",
+        "tobillo",
+        "salto"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "movilidad",
+        "bisagra",
+        "equilibrio"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "sentadilla",
+        "unilateral_pierna"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "tiron_vertical",
+        "tiron_horizontal"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "extension_cadera",
+        "flexion_rodilla"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "empuje_horizontal",
+        "empuje_vertical"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antiextension",
+        "core_lateral",
+        "core_antirrotacion",
+        "acarreo"
+      ],
+      "focoPreferido": null
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "agarre",
+        "acarreo"
+      ],
+      "focoPreferido": null
+    }
+  ],
+  "F2": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "abduccion_cadera",
+        "hombro",
+        "core_antirrotacion",
+        "tobillo",
+        "salto"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "movilidad",
+        "bisagra",
+        "equilibrio"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "bisagra",
+        "extension_cadera"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "empuje_horizontal",
+        "empuje_vertical"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "unilateral_pierna"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "tiron_horizontal",
+        "tiron_vertical"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antirrotacion",
+        "core_lateral"
+      ],
+      "focoPreferido": null
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "aductores",
+        "tobillo",
+        "hombro",
+        "cuello"
+      ],
+      "focoPreferido": "prevencion"
+    }
+  ],
+  "P": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "abduccion_cadera",
+        "hombro",
+        "core_antirrotacion",
+        "tobillo",
+        "salto"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "salto",
+        "movilidad",
+        "equilibrio",
+        "bisagra"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "salto"
+      ],
+      "focoPreferido": "potencia"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "empuje_horizontal",
+        "bisagra"
+      ],
+      "focoPreferido": "potencia"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "sentadilla",
+        "unilateral_pierna"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antirrotacion",
+        "core_antiextension"
+      ],
+      "focoPreferido": null
+    },
+    {
+      "bloque": "acondicionamiento",
+      "patrones": [
+        "locomocion",
+        "condicionamiento",
+        "salto"
+      ],
+      "focoPreferido": "potencia"
+    }
+  ],
+  "P2": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "abduccion_cadera",
+        "hombro",
+        "core_antirrotacion",
+        "tobillo",
+        "salto"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "salto",
+        "movilidad",
+        "equilibrio",
+        "bisagra"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "salto"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "empuje_horizontal",
+        "bisagra"
+      ],
+      "focoPreferido": "potencia"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "unilateral_pierna",
+        "sentadilla"
+      ],
+      "focoPreferido": "fuerza"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antirrotacion",
+        "core_antiextension"
+      ],
+      "focoPreferido": null
+    },
+    {
+      "bloque": "acondicionamiento",
+      "patrones": [
+        "locomocion",
+        "condicionamiento",
+        "salto"
+      ],
+      "focoPreferido": "potencia"
+    }
+  ],
+  "R": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "abduccion_cadera",
+        "hombro",
+        "core_antirrotacion",
+        "tobillo",
+        "salto"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "circuito",
+      "patrones": [
+        "sentadilla",
+        "unilateral_pierna",
+        "bisagra",
+        "extension_cadera"
+      ],
+      "focoPreferido": "resistencia"
+    },
+    {
+      "bloque": "circuito",
+      "patrones": [
+        "empuje_horizontal",
+        "empuje_vertical",
+        "tiron_horizontal",
+        "tiron_vertical"
+      ],
+      "focoPreferido": "resistencia"
+    },
+    {
+      "bloque": "circuito",
+      "patrones": [
+        "condicionamiento",
+        "locomocion"
+      ],
+      "focoPreferido": "resistencia"
+    },
+    {
+      "bloque": "circuito",
+      "patrones": [
+        "core_antiextension",
+        "core_lateral",
+        "core_antirrotacion",
+        "acarreo"
+      ],
+      "focoPreferido": "resistencia"
+    },
+    {
+      "bloque": "circuito",
+      "patrones": [
+        "agarre",
+        "bisagra",
+        "sentadilla"
+      ],
+      "focoPreferido": "resistencia"
+    },
+    {
+      "bloque": "movilidad",
+      "patrones": [
+        "movilidad"
+      ],
+      "focoPreferido": "movilidad"
+    }
+  ],
+  "M": [
+    {
+      "bloque": "movilidad",
+      "patrones": [
+        "movilidad"
+      ],
+      "focoPreferido": "movilidad"
+    },
+    {
+      "bloque": "movilidad",
+      "patrones": [
+        "movilidad"
+      ],
+      "focoPreferido": "movilidad"
+    },
+    {
+      "bloque": "movilidad",
+      "patrones": [
+        "movilidad"
+      ],
+      "focoPreferido": "movilidad"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "hombro",
+        "cuello",
+        "tiron_horizontal"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "abduccion_cadera",
+        "aductores",
+        "tobillo"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antiextension",
+        "core_lateral",
+        "core_antirrotacion"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "equilibrio",
+        "bisagra"
+      ],
+      "focoPreferido": "tecnica"
+    }
+  ],
+  "T": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "movilidad"
+      ],
+      "focoPreferido": "movilidad"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "equilibrio"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "tecnica",
+      "patrones": [
+        "tecnica_bici"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "tecnica",
+      "patrones": [
+        "tecnica_bici"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "tecnica",
+      "patrones": [
+        "tecnica_bici",
+        "salto",
+        "equilibrio"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antiextension",
+        "core_lateral",
+        "core_antirrotacion"
+      ],
+      "focoPreferido": "tecnica"
+    }
+  ]
+}
