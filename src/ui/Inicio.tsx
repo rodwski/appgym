@@ -30,7 +30,7 @@ export function Inicio({ datos, irA }: Props) {
       <section className="tarjeta">
         <h2>Hola, {datos.perfil.nombre}</h2>
         <p>
-          Lesiones registradas: {datos.salud.lesiones.filter((l) => l.estado !== 'resuelta').length} · Sesiones
+          Lesiones activas: {datos.salud.lesiones.filter((l) => l.estado !== 'resuelta').length} · Sesiones
           registradas: {datos.registros.length}
         </p>
       </section>
