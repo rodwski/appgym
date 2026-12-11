@@ -1,0 +1,88 @@
+import { SCHEMA_VERSION, type DatosApp } from '../domain/types'
+
+export const APP_ID = 'appgym'
+
+/** Formato del archivo de respaldo exportado. */
+export interface ArchivoRespaldo {
+  app: typeof APP_ID
+  exportadoEn: string
+  datos: DatosApp
+}
+
+export class ErrorRespaldo extends Error {
+  constructor(mensaje: string) {
+    super(mensaje)
+    this.name = 'ErrorRespaldo'
+  }
+}
+
+export function crearRespaldo(datos: DatosApp, ahora: Date = new Date()): ArchivoRespaldo {
+  return { app: APP_ID, exportadoEn: ahora.toISOString(), datos }
+}
+
+export function serializarRespaldo(datos: DatosApp, ahora?: Date): string {
+  return JSON.stringify(crearRespaldo(datos, ahora), null, 2)
+}
+
+export function nombreArchivoRespaldo(ahora: Date = new Date()): string {
+  return `appgym-respaldo-${ahora.toISOString().slice(0, 10)}.json`
+}
+
+const esObjeto = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+const esObjetoONulo = (v: unknown) => v === null || esObjeto(v)
+
+/**
+ * Valida y convierte el contenido de un respaldo. Lanza ErrorRespaldo con un
+ * mensaje en español si el archivo no es válido.
+ */
+export function parsearRespaldo(texto: string): DatosApp {
+  let crudo: unknown
+  try {
+    crudo = JSON.parse(texto)
+  } catch {
+    throw new ErrorRespaldo('El archivo no es un JSON válido.')
+  }
+  if (!esObjeto(crudo) || crudo.app !== APP_ID || !esObjeto(crudo.datos)) {
+    throw new ErrorRespaldo('El archivo no es un respaldo de APPGYM.')
+  }
+  return validarDatos(crudo.datos)
+}
+
+export function validarDatos(d: Record<string, unknown>): DatosApp {
+  if (typeof d.version !== 'number') {
+    throw new ErrorRespaldo('El respaldo no indica versión.')
+  }
+  if (d.version > SCHEMA_VERSION) {
+    throw new ErrorRespaldo('El respaldo es de una versión más nueva de la app. Actualiza la app e inténtalo otra vez.')
+  }
+  const campos = ['perfil', 'bicicleta', 'ambiente', 'foco', 'disponibilidad'] as const
+  for (const c of campos) {
+    if (d[c] !== undefined && !esObjetoONulo(d[c])) {
+      throw new ErrorRespaldo(`El campo "${c}" del respaldo no es válido.`)
+    }
+  }
+  if (d.perfil != null) {
+    const p = d.perfil as Record<string, unknown>
+    if (typeof p.nombre !== 'string') throw new ErrorRespaldo('El perfil del respaldo no tiene nombre.')
+  }
+  if (!esObjeto(d.salud) || !Array.isArray(d.salud.lesiones)) {
+    throw new ErrorRespaldo('La sección de salud del respaldo no es válida.')
+  }
+  if (!Array.isArray(d.planes) || !Array.isArray(d.registros)) {
+    throw new ErrorRespaldo('Faltan los planes o registros en el respaldo.')
+  }
+  // Aquí irán las migraciones cuando SCHEMA_VERSION suba.
+  return {
+    version: SCHEMA_VERSION,
+    perfil: (d.perfil ?? null) as DatosApp['perfil'],
+    salud: d.salud as unknown as DatosApp['salud'],
+    bicicleta: (d.bicicleta ?? null) as DatosApp['bicicleta'],
+    ambiente: (d.ambiente ?? null) as DatosApp['ambiente'],
+    foco: (d.foco ?? null) as DatosApp['foco'],
+    disponibilidad: (d.disponibilidad ?? null) as DatosApp['disponibilidad'],
+    planes: d.planes as DatosApp['planes'],
+    registros: d.registros as DatosApp['registros'],
+  }
+}
