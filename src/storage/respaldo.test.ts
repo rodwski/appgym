@@ -80,7 +80,7 @@ describe('migración v2 → v3 (cambios a mano)', () => {
     void _a
     const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: v2 }))
     expect(d).toEqual({ ...datosEjemplo(), personalizacion: { fijados: [], quitados: [], agregados: [] } })
-    expect(d.version).toBe(4)
+    expect(d.version).toBe(SCHEMA_VERSION)
   })
 
   it('los cambios a mano entran en el respaldo y vuelven igual', () => {
@@ -119,7 +119,7 @@ describe('migración v3 → v4 (equipo exacto y ajustes del plan)', () => {
     void _e
     void _a
     const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: v3 }))
-    expect(d.version).toBe(4)
+    expect(d.version).toBe(SCHEMA_VERSION)
     expect(d.equipo).toBeNull()
     expect(d.ajustes).toEqual(ajustesPorDefecto())
     expect(d.ajustes.vueltaCalmaMin).toBe(0)

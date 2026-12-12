@@ -13,7 +13,10 @@ import {
   type LugarEntreno,
   type Personalizacion,
   type PesosEquipo,
+  type ResultadoTest,
   type Zona,
+  CODIGOS_PRUEBA,
+  ZONAS,
 } from './types'
 
 type Crudo = Record<string, unknown>
@@ -34,9 +37,11 @@ const ZONA_V1: Record<string, Zona | undefined> = {
  * v1 no tenía generador, así que sus planes y registros (solo de ejemplo) no se migran.
  */
 /** Datos con el formato v2 (sin cambios a mano). */
-export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion' | 'equipo' | 'ajustes'> & { version: 2 }
+export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion' | 'equipo' | 'ajustes' | 'tests'> & { version: 2 }
 /** Datos con el formato v3 (sin equipo exacto ni ajustes del plan). */
-export type DatosV3 = Omit<DatosApp, 'version' | 'equipo' | 'ajustes'> & { version: 3 }
+export type DatosV3 = Omit<DatosApp, 'version' | 'equipo' | 'ajustes' | 'tests'> & { version: 3 }
+/** Datos con el formato v4 (sin historial de tests). */
+export type DatosV4 = Omit<DatosApp, 'version' | 'tests'> & { version: 4 }
 
 export function migrarV1(d: Crudo): DatosV2 {
   const notas: string[] = []
@@ -110,8 +115,63 @@ export function migrarV2(d: DatosV2): DatosV3 {
  * v3 → v4 (reglas v2 §0, columna «Migración»): el equipo queda como el del atajo de
  * `ambiente.lugar` (equipo null = ese atajo) y los ajustes con los valores que dan el mismo plan.
  */
-export function migrarV3(d: DatosV3): DatosApp {
+export function migrarV3(d: DatosV3): DatosV4 {
   return { ...d, version: 4, equipo: null, ajustes: ajustesPorDefecto() }
+}
+
+/** v4 → v5: historial de tests vacío (el test es opcional; el plan queda igual). */
+export function migrarV4(d: DatosV4): DatosApp {
+  return { ...d, version: 5, tests: [] }
+}
+
+const NIVELES = ['basico', 'intermedio', 'avanzado'] as const
+const esNivel = (v: unknown): v is (typeof NIVELES)[number] => NIVELES.includes(v as never)
+
+/**
+ * Limpia el historial de tests de un respaldo: descarta tests sin fecha y valores no numéricos,
+ * y los ejercicios que la biblioteca ya no tiene.
+ */
+export function limpiarTests(v: unknown, existe: (id: string) => boolean): ResultadoTest[] {
+  const out: ResultadoTest[] = []
+  for (const x of Array.isArray(v) ? v : []) {
+    const t = obj(x)
+    if (!t || typeof t.fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(t.fecha)) continue
+    const pw = obj(t.pruebas) ?? {}
+    const pruebas = {} as ResultadoTest['pruebas']
+    for (const c of CODIGOS_PRUEBA) {
+      const p = obj(pw[c])
+      const valor = num(p?.valor, 0, 10000)
+      pruebas[c] =
+        p && typeof p.ejercicioId === 'string' && existe(p.ejercicioId) && valor !== undefined && [0, 1, 2].includes(p.puntaje as number)
+          ? { ejercicioId: p.ejercicioId, valor, puntaje: p.puntaje as 0 | 1 | 2 }
+          : null
+    }
+    const rm: ResultadoTest['rm'] = {}
+    for (const [id, r] of Object.entries(obj(t.rm) ?? {})) {
+      const o = obj(r)
+      const cargaKg = num(o?.cargaKg, 0, 1000)
+      const reps = num(o?.reps, 0, 100)
+      const rpe = num(o?.rpe, 1, 10)
+      const rmEstKg = num(o?.rmEstKg, 0, 2000)
+      if (existe(id) && cargaKg !== undefined && reps !== undefined && rpe !== undefined && rmEstKg !== undefined) rm[id] = { cargaKg, reps, rpe, rmEstKg }
+    }
+    const r: ResultadoTest = { fecha: t.fecha, pruebas, rm, nivelSugerido: esNivel(t.nivelSugerido) ? t.nivelSugerido : null }
+    if (esNivel(t.nivelConfirmado)) r.nivelConfirmado = t.nivelConfirmado
+    const dolor = (Array.isArray(t.dolor) ? t.dolor : []).filter((z): z is Zona => ZONAS.includes(z as Zona))
+    if (dolor.length) r.dolor = [...new Set(dolor)]
+    const ap = obj(t.rmAplicado)
+    if (ap) {
+      const rmAplicado: Record<string, number> = {}
+      for (const [id, kg] of Object.entries(ap)) {
+        const n = num(kg, 0, 2000)
+        if (existe(id) && n !== undefined) rmAplicado[id] = n
+      }
+      r.rmAplicado = rmAplicado
+    }
+    if (typeof t.aplicadoEn === 'string') r.aplicadoEn = t.aplicadoEn
+    out.push(r)
+  }
+  return out
 }
 
 const LUGARES: readonly LugarEntreno[] = ['gimnasio', 'casa', 'sin_equipo', 'exterior']

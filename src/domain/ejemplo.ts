@@ -27,5 +27,6 @@ export function datosEjemplo(): DatosApp {
     personalizacion: personalizacionVacia(),
     equipo: null,
     ajustes: ajustesPorDefecto(),
+    tests: [],
   }
 }

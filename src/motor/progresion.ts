@@ -1,3 +1,4 @@
+import { aplicarCargasTest, ultimoAplicado } from './testCondicion'
 import {
   NOMBRE_ZONA,
   type AjustesPlan,
@@ -540,20 +541,20 @@ export function siguienteSemana(
             listoParaProgresar: ant.ep.listoParaProgresar,
           })
         } else if (ant?.ep.cargaKg) ep.cargaKg = ant.ep.cargaKg
-        else if (ajustes.variedad !== 'normal' && ep.cargable) ep.cargaKg = ultimaCargaDe(datos, ep.ejercicioId)
+        else if (ajustes.variedad !== 'normal' && ep.cargable) ep.cargaKg = ultimaCargaDe(datos, ep.ejercicioId) ?? ep.cargaKg
         continue
       }
       const ant = buscarAnterior(prev, s.dia, s.plantilla, ep)
       if (!ant) {
         // Reglas v2 §6: al rotar se usa la última carga registrada de ese ejercicio.
-        if (rotarAccesorios && ep.cargable) ep.cargaKg = ultimaCargaDe(datos, ep.ejercicioId)
+        if (rotarAccesorios && ep.cargable) ep.cargaKg = ultimaCargaDe(datos, ep.ejercicioId) ?? ep.cargaKg
         continue
       }
       const est = estados.get(ant.ep)!
       if (plan.tipo === 'repetida') {
         Object.assign(ep, {
           objetivo: ant.ep.objetivo,
-          cargaKg: ant.ep.cargaKg,
+          cargaKg: ant.ep.cargaKg ?? ep.cargaKg,
           semanasFallo: ant.ep.semanasFallo,
           semanasSinProgreso: ant.ep.semanasSinProgreso,
           semanasRpeBajo: ant.ep.semanasRpeBajo,
@@ -573,16 +574,26 @@ export function siguienteSemana(
         continue
       }
       ep.objetivo = est.objetivo
-      ep.cargaKg = est.cargaKg
+      // Sin carga conocida, quedan la carga y la nota del test de condición si se aplicó (reglas v2 §11.4).
+      const usaTest = !est.cargaKg && ep.cargaKg !== undefined
+      if (!usaTest) {
+        ep.cargaKg = est.cargaKg
+        ep.nota = est.nota
+      }
       ep.semanasFallo = est.semanasFallo
       ep.semanasSinProgreso = est.semanasSinProgreso
       ep.semanasRpeBajo = est.semanasRpeBajo
       ep.listoParaProgresar = est.listoParaProgresar
-      ep.nota = est.nota
       if (est.semanasListo) ep.semanasListo = est.semanasListo
       if (est.tope) ep.tope = est.tope
       if (est.tempo) ep.tempo = est.tempo
     }
+  }
+
+  // Reglas v2 §11: un test aplicado después de la semana pasada recalibra las cargas que mide.
+  const test = ultimoAplicado(datos.tests)
+  if (test && plan.tipo !== 'descarga' && plan.tipo !== 'repetida' && test.aplicadoEn! > prev.creadoEn) {
+    for (const s of plan.sesiones) aplicarCargasTest(s.ejercicios, test.rmAplicado!, kit, true)
   }
 
   // Reglas v2 §1.4: la carga sugerida nunca supera el peso máximo del equipo (también si cambió el kit).

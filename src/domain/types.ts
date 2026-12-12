@@ -9,9 +9,11 @@
  * v3: cambios a mano en las sesiones (ejercicios fijados, quitados y agregados), APP-5.
  *
  * v4: equipo exacto (piezas y pesos) y ajustes del plan (reglas v2, APP-6).
+ *
+ * v5: historial del test de condición (reglas v2 §11, APP-7).
  */
 
-export const SCHEMA_VERSION = 4 as const
+export const SCHEMA_VERSION = 5 as const
 
 export type Disciplina = 'enduro' | 'downhill' | 'ambas'
 export type Nivel = 'basico' | 'intermedio' | 'avanzado'
@@ -350,6 +352,46 @@ export const personalizacionVacia = (): Personalizacion => ({ fijados: [], quita
 /** Primer índice de espacio para ejercicios agregados a mano. */
 export const ESPACIO_AGREGADO = 100
 
+// ───────────────────────── Test de condición (reglas v2 §11) ─────────────────────────
+
+export type CodigoPrueba = 'T1' | 'T2' | 'T3' | 'T4' | 'T5'
+export const CODIGOS_PRUEBA: readonly CodigoPrueba[] = ['T1', 'T2', 'T3', 'T4', 'T5']
+
+export interface ResultadoPrueba {
+  ejercicioId: string
+  /** Repeticiones (por pierna en T3) o segundos. */
+  valor: number
+  puntaje: 0 | 1 | 2
+}
+
+export interface ResultadoRM {
+  cargaKg: number
+  reps: number
+  rpe: number
+  rmEstKg: number
+}
+
+export interface ResultadoTest {
+  /** YYYY-MM-DD */
+  fecha: string
+  /** null = la prueba no se hizo (sin opción segura, sin equipo, dolor u omitida). */
+  pruebas: Record<CodigoPrueba, ResultadoPrueba | null>
+  /** RM estimado por ejercicio probado (§11.3). */
+  rm: Record<string, ResultadoRM>
+  /** null = menos de 3 pruebas: se mantiene el nivel declarado. */
+  nivelSugerido: Nivel | null
+  nivelConfirmado?: Nivel
+  /** Zonas donde apareció dolor durante el test. */
+  dolor?: Zona[]
+  /**
+   * RM (probados y transferidos, §11.5) que el piloto aceptó para fijar cargas iniciales.
+   * Sin valor = no se aplicaron cargas.
+   */
+  rmAplicado?: Record<string, number>
+  /** ISO completo: cuándo se confirmaron nivel y cargas. */
+  aplicadoEn?: string
+}
+
 export interface DatosApp {
   version: typeof SCHEMA_VERSION
   perfil: Perfil | null
@@ -368,6 +410,8 @@ export interface DatosApp {
   equipo: Equipo | null
   /** Ajustes del plan (v4). */
   ajustes: AjustesPlan
+  /** Historial del test de condición (v5), del más viejo al más nuevo. */
+  tests: ResultadoTest[]
 }
 
 export function datosVacios(): DatosApp {
@@ -385,5 +429,6 @@ export function datosVacios(): DatosApp {
     personalizacion: personalizacionVacia(),
     equipo: null,
     ajustes: ajustesPorDefecto(),
+    tests: [],
   }
 }

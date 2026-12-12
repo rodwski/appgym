@@ -5,8 +5,9 @@ import { Inicio } from './ui/Inicio'
 import { PerfilForm } from './ui/PerfilForm'
 import { PlanVista } from './ui/PlanVista'
 import { Respaldo } from './ui/Respaldo'
+import { TestCondicion } from './ui/TestCondicion'
 
-type Pestana = 'inicio' | 'plan' | 'perfil' | 'respaldo'
+type Pestana = 'inicio' | 'plan' | 'perfil' | 'respaldo' | 'test'
 
 const PESTANAS: { id: Pestana; etiqueta: string }[] = [
   { id: 'inicio', etiqueta: 'Inicio' },
@@ -35,7 +36,16 @@ export default function App() {
       </header>
 
       <main className="contenido">
-        {pestana === 'inicio' && <Inicio datos={datos} irA={setPestana} />}
+        {pestana === 'inicio' && (
+          <Inicio
+            datos={datos}
+            irA={(p) => {
+              setPestana(p)
+              window.scrollTo({ top: 0 })
+            }}
+          />
+        )}
+        {pestana === 'test' && <TestCondicion datos={datos} onCambio={setDatos} onSalir={() => setPestana('inicio')} />}
         {pestana === 'plan' && <PlanVista datos={datos} onCambio={setDatos} irAPerfil={() => setPestana('perfil')} />}
         {pestana === 'perfil' && <PerfilForm datos={datos} onCambio={setDatos} />}
         {pestana === 'respaldo' && <Respaldo datos={datos} onReemplazar={setDatos} />}

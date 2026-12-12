@@ -1,3 +1,4 @@
+import { aplicarCargasTest, rmVigentes } from './testCondicion'
 import {
   NOMBRE_DIA,
   NOMBRE_DIVISION,
@@ -212,6 +213,7 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
   const indiceMeso = op.indiceMesociclo ?? 1
   let tipo: TipoSemana = op.tipo ?? 'carga'
   const avisos: string[] = []
+  const rmTest = rmVigentes(datos.tests)
 
   // §4.1 cantidad de sesiones
   const n = Math.min(disp.diasGym.length, 5)
@@ -400,6 +402,9 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
     const ejercicios: EjercicioPlan[] = finales.map(({ espacio, esp, ej }) =>
       prescribirEn(ej, esp, espacio, plantilla, filtro, { nivel, edad: perfil.edad }, undefined, enf.activas),
     )
+
+    // Reglas v2 §11.4: cargas iniciales del test de condición (solo si el piloto las aplicó).
+    if (tipo !== 'descarga' && Object.keys(rmTest).length) aplicarCargasTest(ejercicios, rmTest, kit)
 
     // §6.3 contactos de salto
     const maxContactos = tipo === 'descarga' ? 20 : nivel === 'basico' ? 25 : 40

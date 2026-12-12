@@ -199,3 +199,9 @@ a.boton {
 .extra { margin: 6px 0; border: 1px dashed var(--borde); border-radius: 10px; padding: 8px 12px; }
 .extra > summary { cursor: pointer; min-height: 32px; }
 .lista-extra { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.95rem; }
+
+/* ── Test de condición ── */
+.test-condicion input, .test-condicion select { width: 100%; min-width: 0; }
+.test-condicion .opcion input { width: 22px; }
+.test-condicion h3 { margin: 8px 0 0; font-size: 1rem; }
+.test-condicion .lista-simple strong { white-space: nowrap; }
