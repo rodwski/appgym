@@ -27,14 +27,15 @@ npm run preview    # sirve dist/ para probar el service worker
 
 ## Estructura
 
-- `src/domain/types.ts` — modelo de datos tipado (esquema v3; `migracion.ts` convierte respaldos v1 → v2 → v3).
+- `src/domain/types.ts` — modelo de datos tipado (esquema v4; `migracion.ts` convierte respaldos v1 → v2 → v3 → v4; v4 suma el equipo exacto y los ajustes del plan).
 - `src/data/ejercicios.json`, `src/data/plantillas.json` — biblioteca v2 (93 ejercicios, catálogo de 35 piezas de equipo y atajos por ambiente) y 13 plantillas de sesión del Especialista MTB.
 - `docs/reglas-v2.md` — reglas v2 (equipo exacto, divisiones, foco secundario, énfasis, variedad, calentamiento, minutos por día, ritmo de progresión, descarga y test inicial).
 - `src/motor/` — motor de reglas sin IA:
-  - `elegibilidad.ts` (§1 filtros por ambiente, nivel, lesiones y dolor), `seleccion.ts` (§2 sustitución, §4.3 elección determinista),
+  - `equipo.ts` (reglas v2 §1: catálogo, atajos, elegibilidad por kit, carga mínima y tope de la carga sugerida), `elegibilidad.ts` (§1 filtros por equipo, nivel, lesiones y dolor), `seleccion.ts` (§2 sustitución, §4.3 elección determinista),
   - `ubicacion.ts` (§4.2 reparto y §5 ubicación respecto de los días en bici), `dosis.ts` (§6 volumen),
   - `generar.ts` (arma la semana, §4.4 recorte por duración, §7 carrera), `progresion.ts` (§8 progresión, §8.5 adherencia, §9 descarga),
   - `textoIA.ts` (texto del botón «Copiar para revisar con IA»; no se envía a ningún servicio).
+  - `enfasis.ts` (reglas v2 §5), `extras.ts` (calentamiento y vuelta a la calma, §7); divisiones, foco secundario, variedad y minutos por día en `ubicacion.ts` y `generar.ts`; ritmo de progresión y frecuencia de descarga en `progresion.ts`,
   - `edicion.ts` (cambios a mano: agregar, quitar/restaurar, fijar y reiniciar la semana; se guardan en `personalizacion` y el motor los respeta las semanas siguientes),
   - `descanso.ts` (temporizador de descanso: lee el descanso de la dosis, ±15 s, pausa; el aviso vibra y suena con Web Audio, sin internet).
 - `tools/` — `validar_biblioteca.py` (corre en CI), `simular.py` (referencia en Python) y `fixture_simular.py`, que genera el fixture con el que las pruebas comprueban que el motor TS elige igual que la referencia.

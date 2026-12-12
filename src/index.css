@@ -184,3 +184,18 @@ a.boton {
 .temporizador.fin .reloj { color: var(--acento); font-size: 2rem; }
 .temporizador-botones { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; }
 .contenido:has(.temporizador) { padding-bottom: 280px; }
+
+/* APP-6: equipo exacto y ajustes del plan */
+.lista-piezas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-piezas .opcion { min-height: 44px; }
+.equipo h3 { margin: 12px 0 4px; font-size: 1rem; }
+.pesos { margin: 4px 0 8px 28px; display: flex; flex-direction: column; gap: 8px; }
+.chips-pesos { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips-pesos .chip { min-width: 52px; min-height: 44px; padding: 0 10px; }
+.chip:disabled { opacity: 0.4; }
+.ajustes > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.ajustes .formulario { margin-top: 12px; }
+.etiqueta { margin: 0 0 6px; }
+.extra { margin: 6px 0; border: 1px dashed var(--borde); border-radius: 10px; padding: 8px 12px; }
+.extra > summary { cursor: pointer; min-height: 32px; }
+.lista-extra { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.95rem; }

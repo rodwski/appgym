@@ -201,7 +201,8 @@ export function textoDosis(ep: EjercicioPlan): string {
   }
   const rango = ep.rangoMin === ep.rangoMax ? '' : ` (rango ${ep.rangoMin}–${ep.rangoMax})`
   const carga = ep.cargaKg ? ` · ${ep.cargaKg} kg` : ''
-  return `${ep.series} × ${ep.objetivo} ${ESCALA_TEXTO[ep.unidad]}${rango}${carga}`
+  const tempo = ep.tempo ? ` · tempo ${ep.tempo}` : ''
+  return `${ep.series} × ${ep.objetivo} ${ESCALA_TEXTO[ep.unidad]}${rango}${carga}${tempo}`
 }
 
 export function textoRpe(ep: EjercicioPlan): string {

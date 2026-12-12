@@ -3,7 +3,6 @@ import {
   DIAS_SEMANA,
   NOMBRE_DIA,
   NOMBRE_FOCO,
-  NOMBRE_LUGAR,
   NOMBRE_NIVEL,
   NOMBRE_ZONA,
   ZONAS,
@@ -15,12 +14,16 @@ import {
   type FocoPrincipal,
   type Lado,
   type Lesion,
-  type LugarEntreno,
+  type AjustesPlan,
+  type Equipo,
   type Nivel,
   type TipoBici,
   type TipoDiaBici,
   type Zona,
 } from '../domain/types'
+import { kitDe } from '../motor/equipo'
+import { AjustesForm } from './AjustesForm'
+import { EquipoForm } from './EquipoForm'
 
 interface Props {
   datos: DatosApp
@@ -50,7 +53,8 @@ export function PerfilForm({ datos, onCambio }: Props) {
   const [recTra, setRecTra] = useState(txt(b?.recorridoTraseroMm))
   const [rodado, setRodado] = useState<Bicicleta['rodado'] | ''>(b?.rodado ?? '')
 
-  const [lugar, setLugar] = useState<LugarEntreno>(datos.ambiente?.lugar ?? 'gimnasio')
+  const [equipo, setEquipo] = useState<Equipo>(() => structuredClone(kitDe(datos)))
+  const [ajustes, setAjustes] = useState<AjustesPlan>(datos.ajustes)
   const [foco, setFoco] = useState<FocoPrincipal>(datos.foco?.focoPrincipal ?? 'fuerza')
   const [fechaCarrera, setFechaCarrera] = useState(datos.foco?.fechaCarrera ?? '')
 
@@ -89,7 +93,13 @@ export function PerfilForm({ datos, onCambio }: Props) {
       },
       salud: { lesiones, notas: notasSalud.trim() || undefined },
       bicicleta: { tipo: tipoBici, recorridoDelanteroMm: numOpcional(recDel), recorridoTraseroMm: numOpcional(recTra), rodado: rodado || undefined },
-      ambiente: { lugar },
+      ambiente: { lugar: equipo.atajo ?? datos.ambiente?.lugar ?? 'gimnasio' },
+      equipo,
+      ajustes: {
+        ...ajustes,
+        focoSecundario: ajustes.focoSecundario === foco ? undefined : ajustes.focoSecundario,
+        minutosPorDia: Object.fromEntries(Object.entries(ajustes.minutosPorDia).filter(([dia]) => diasGym.includes(dia as DiaSemana))),
+      },
       foco: { focoPrincipal: foco, fechaCarrera: fechaCarrera || undefined },
       disponibilidad: {
         diasGym,
@@ -237,17 +247,7 @@ export function PerfilForm({ datos, onCambio }: Props) {
         </div>
       </fieldset>
 
-      <fieldset className="tarjeta">
-        <legend>Dónde entrenas</legend>
-        <div className="opciones">
-          {(Object.keys(NOMBRE_LUGAR) as LugarEntreno[]).map((l) => (
-            <label key={l} className="opcion">
-              <input type="radio" name="lugar" checked={lugar === l} onChange={() => setLugar(l)} />
-              {NOMBRE_LUGAR[l]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <EquipoForm equipo={equipo} onCambio={setEquipo} />
 
       <fieldset className="tarjeta">
         <legend>Foco</legend>
@@ -304,6 +304,16 @@ export function PerfilForm({ datos, onCambio }: Props) {
           ))}
         </div>
       </fieldset>
+
+      <AjustesForm
+        ajustes={ajustes}
+        onCambio={setAjustes}
+        focoPrincipal={foco}
+        diasGym={diasGym}
+        minutosSesion={minutos}
+        edad={numOpcional(edad)}
+        lesiones={lesiones}
+      />
 
       <button type="submit" className="primario">
         Guardar

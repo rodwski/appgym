@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { NOMBRE_DIA, NOMBRE_ZONA, type DatosApp, type EjercicioPlan, type PlanSemanal, type RegistroSesion, type SesionPlan } from '../domain/types'
+import { NOMBRE_DIA, NOMBRE_ZONA, type BloqueExtra, type DatosApp, type EjercicioPlan, type PlanSemanal, type RegistroSesion, type SesionPlan } from '../domain/types'
 import { ejercicio, ETIQUETAS } from '../motor/biblioteca'
 import { textoDosis, textoRpe } from '../motor/dosis'
+import { CATALOGO, conPieza } from '../motor/equipo'
+import { textoAproximacion } from '../motor/extras'
 import { normalizarLesiones } from '../motor/elegibilidad'
 import { desdeIso, fechaDeDia, lunesDe } from '../motor/fechas'
 import { iniciar, segundosDescanso, formatoReloj, type EstadoTemporizador } from '../motor/descanso'
@@ -304,7 +306,10 @@ function Sesion(props: PropsSesion) {
           <h2>
             {NOMBRE_DIA[sesion.dia]} <span className="tenue">{fechaCorta(fechaDeDia(plan.semanaInicio, sesion.dia))}</span>
           </h2>
-          <p className="titulo-sesion">{sesion.titulo}</p>
+          <p className="titulo-sesion">
+            {sesion.titulo}
+            {sesion.minutos && <span className="tenue"> · {sesion.minutos} min</span>}
+          </p>
         </div>
         <span className="insignia">{sesion.clase === 'DURA' ? 'Exigente' : sesion.clase === 'MEDIA' ? 'Media' : 'Suave'}</span>
       </header>
@@ -318,6 +323,7 @@ function Sesion(props: PropsSesion) {
         <RegistroForm plan={plan} sesion={sesion} existente={registro} onGuardar={onGuardar} onCancelar={onCancelar} />
       ) : (
         <>
+          {sesion.calentamiento && <Extra titulo="Calentamiento" bloque={sesion.calentamiento} sesion={sesion} />}
           <ol className="ejercicios">
             {sesion.ejercicios.map((ep) => (
               <Ejercicio
@@ -334,6 +340,7 @@ function Sesion(props: PropsSesion) {
               />
             ))}
           </ol>
+          {sesion.vueltaCalma && <Extra titulo="Vuelta a la calma" bloque={sesion.vueltaCalma} sesion={sesion} />}
           {sesion.ejercicios.length === 0 && <p className="tenue">Esta sesión no tiene ejercicios. Agrega alguno o restaura un quitado.</p>}
           {editando && (
             <div className="edicion">
@@ -369,6 +376,28 @@ function Sesion(props: PropsSesion) {
         </>
       )}
     </section>
+  )
+}
+
+/** Calentamiento o vuelta a la calma (reglas v2 §7): se lee, no se registra. */
+function Extra({ titulo, bloque, sesion }: { titulo: string; bloque: BloqueExtra; sesion: SesionPlan }) {
+  const principal = bloque.aproximacion ? sesion.ejercicios.find((e) => e.bloque === 'principal' && e.cargable && e.cargaKg) : undefined
+  return (
+    <details className="extra">
+      <summary>
+        {titulo} <span className="tenue">· {bloque.minutos} min</span>
+      </summary>
+      <ul className="lista-extra">
+        {bloque.items.map((it) => (
+          <li key={it.texto}>{it.texto}</li>
+        ))}
+        {principal && (
+          <li>
+            {ejercicio(principal.ejercicioId).nombre}: {textoAproximacion(principal.cargaKg!, principal.pieza === 'barra' ? 2.5 : 1)}
+          </li>
+        )}
+      </ul>
+    </details>
   )
 }
 
@@ -423,7 +452,8 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
             {agregado && <span className="marca"> · Agregado</span>}
           </span>
           <span className="dosis">
-            {textoDosis(ep)} · {ep.descanso} · {textoRpe(ep)}
+            {textoDosis(ep)}
+            {ep.pieza && ep.cargaKg ? ` ${conPieza(ep.pieza)}` : ''} · {ep.descanso} · {textoRpe(ep)}
           </span>
           {ep.nota && <span className="nota">{ep.nota}</span>}
         </summary>
@@ -439,7 +469,8 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
           </p>
           <p className="tenue">
             {ep.bloque === 'circuito' ? 'Circuito' : ETIQUETAS.bloques[ep.bloque]}{' '}
-            · Equipo: {e.equipo.join(', ').replaceAll('_', ' ')}
+            · Equipo: {e.equipoReq.length ? e.equipoReq.map((g) => g.map((p) => CATALOGO[p]?.nombre ?? p).join(' o ')).join(' + ') : 'ninguno'}
+            {e.carga?.opcional ? ` · Carga opcional: ${e.carga.piezas.map((p) => CATALOGO[p]?.nombre ?? p).join(' o ')}` : ''}
           </p>
           <div className="acciones">
             {video ? (

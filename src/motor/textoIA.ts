@@ -1,5 +1,7 @@
 import {
   NOMBRE_DIA,
+  NOMBRE_DIVISION,
+  NOMBRE_ENFASIS,
   NOMBRE_FOCO,
   NOMBRE_LUGAR,
   NOMBRE_NIVEL,
@@ -9,6 +11,7 @@ import {
 } from '../domain/types'
 import { ejercicio } from './biblioteca'
 import { textoDosis, textoRpe } from './dosis'
+import { CATALOGO, kitDe } from './equipo'
 import { registrosDePlan } from './progresion'
 
 const TIPO_SEMANA = { carga: 'carga', descarga: 'descarga', carrera: 'semana de carrera', repetida: 'repetición de la semana anterior' }
@@ -32,7 +35,26 @@ export function textoParaIA(datos: DatosApp, plan: PlanSemanal): string {
       `- Bici: ${b.tipo}${b.recorridoDelanteroMm ? `, ${b.recorridoDelanteroMm}/${b.recorridoTraseroMm ?? '?'} mm` : ''}${b.rodado ? `, rodado ${b.rodado}` : ''}`,
     )
   }
-  if (datos.ambiente) l.push(`- Dónde entreno: ${NOMBRE_LUGAR[datos.ambiente.lugar]}`)
+  if (datos.ambiente || datos.equipo) {
+    const k = kitDe(datos)
+    const pesos = [
+      k.pesos.mancuernas && k.piezas.includes('mancuernas') && `mancuernas hasta ${k.pesos.mancuernas.pesoMaxKg} kg`,
+      k.pesos.kettlebell && k.piezas.includes('kettlebell') && `kettlebells ${k.pesos.kettlebell.pesosKg.join('/')} kg`,
+      k.pesos.discos && k.piezas.includes('discos') && `barra + ${k.pesos.discos.totalKg} kg de discos`,
+    ].filter(Boolean)
+    const equipo = k.piezas.filter((x) => CATALOGO[x]?.tipo === 'equipo').map((x) => CATALOGO[x].nombre.toLowerCase())
+    l.push(`- Dónde entreno: ${k.atajo ? NOMBRE_LUGAR[k.atajo] : 'equipo personalizado'}; equipo: ${equipo.join(', ') || 'ninguno'}${pesos.length ? ` (${pesos.join('; ')})` : ''}`)
+  }
+  const aj = datos.ajustes
+  const ajustes = [
+    aj.division !== 'automatica' && `división ${NOMBRE_DIVISION[aj.division].toLowerCase()}`,
+    aj.focoSecundario && `foco secundario ${NOMBRE_FOCO[aj.focoSecundario].toLowerCase()}`,
+    aj.enfasis.length && `énfasis en ${aj.enfasis.map((z) => NOMBRE_ENFASIS[z].toLowerCase()).join(' y ')}`,
+    aj.variedad !== 'normal' && `variedad ${aj.variedad}`,
+    aj.ritmo !== 'normal' && `ritmo de progresión ${aj.ritmo}`,
+    aj.descarga !== 'automatica' && `descarga cada ${aj.descarga} semanas`,
+  ].filter(Boolean)
+  if (ajustes.length) l.push(`- Ajustes del plan: ${ajustes.join(', ')}`)
   if (datos.foco) {
     l.push(`- Foco: ${NOMBRE_FOCO[datos.foco.focoPrincipal]}${datos.foco.fechaCarrera ? ` (carrera el ${datos.foco.fechaCarrera})` : ''}`)
   }
@@ -52,10 +74,12 @@ export function textoParaIA(datos: DatosApp, plan: PlanSemanal): string {
   for (const s of plan.sesiones) {
     l.push('')
     l.push(`### ${NOMBRE_DIA[s.dia]}: ${s.titulo}${s.nota ? ` (${s.nota})` : ''}`)
+    if (s.calentamiento) l.push(`Calentamiento ${s.calentamiento.minutos} min: ${s.calentamiento.items.map((x) => x.texto).join(' ')}`)
     s.ejercicios.forEach((ep, i) => {
       const e = ejercicio(ep.ejercicioId)
       l.push(`${i + 1}. ${e.nombre} [${ep.bloque}]: ${textoDosis(ep)} · descanso ${ep.descanso} · ${textoRpe(ep)}`)
     })
+    if (s.vueltaCalma) l.push(`Vuelta a la calma ${s.vueltaCalma.minutos} min: ${s.vueltaCalma.items.map((x) => x.texto).join(' ')}`)
     for (const a of s.avisos) l.push(`> ${a}`)
   }
   const regs = registrosDePlan(datos, plan)
