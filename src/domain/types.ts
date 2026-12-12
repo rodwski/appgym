@@ -5,9 +5,11 @@
  * v2: el perfil usa los mismos valores que el motor de reglas (APP-1):
  * nivel de gimnasio, 6 zonas de lesión con estado actual/pasada, 4 ambientes,
  * foco principal y días en bici marcados como suaves o fuertes.
+ *
+ * v3: cambios a mano en las sesiones (ejercicios fijados, quitados y agregados), APP-5.
  */
 
-export const SCHEMA_VERSION = 2 as const
+export const SCHEMA_VERSION = 3 as const
 
 export type Disciplina = 'enduro' | 'downhill' | 'ambas'
 export type Nivel = 'basico' | 'intermedio' | 'avanzado'
@@ -231,6 +233,33 @@ export interface RegistroSesion {
   notas?: string
 }
 
+// ───────────────────────── Cambios a mano (APP-5) ─────────────────────────
+
+/**
+ * Un cambio hecho a mano en una sesión. La sesión se identifica por día y plantilla
+ * (`${dia}|${plantilla}`), que es lo que se mantiene de una semana a la otra.
+ */
+export interface CambioSesion {
+  sesion: string
+  /** Índice del espacio de la plantilla; los agregados usan 100, 101… */
+  espacio: number
+  ejercicioId: string
+}
+
+export interface Personalizacion {
+  /** Se mantienen en su espacio en las semanas y bloques siguientes. */
+  fijados: CambioSesion[]
+  /** No vuelven a esa sesión (el espacio queda vacío) hasta que se restauren. */
+  quitados: CambioSesion[]
+  /** Ejercicios de la biblioteca sumados a la sesión; progresan con las reglas de su tipo. */
+  agregados: CambioSesion[]
+}
+
+export const personalizacionVacia = (): Personalizacion => ({ fijados: [], quitados: [], agregados: [] })
+
+/** Primer índice de espacio para ejercicios agregados a mano. */
+export const ESPACIO_AGREGADO = 100
+
 export interface DatosApp {
   version: typeof SCHEMA_VERSION
   perfil: Perfil | null
@@ -243,6 +272,8 @@ export interface DatosApp {
   registros: RegistroSesion[]
   /** Enlaces de vídeo elegidos por el piloto, por id de ejercicio. */
   videos: Record<string, string>
+  /** Cambios a mano en las sesiones (v3). Vacío = plan como lo arma el motor. */
+  personalizacion: Personalizacion
 }
 
 export function datosVacios(): DatosApp {
@@ -257,5 +288,6 @@ export function datosVacios(): DatosApp {
     planes: [],
     registros: [],
     videos: {},
+    personalizacion: personalizacionVacia(),
   }
 }

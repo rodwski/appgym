@@ -1,8 +1,12 @@
 import {
   NOMBRE_ZONA,
+  personalizacionVacia,
+  type CambioSesion,
   type CodigoPlantilla,
   type DatosApp,
   type EjercicioPlan,
+  type Nivel,
+  type Personalizacion,
   type PlanSemanal,
   type SesionPlan,
   type TipoSemana,
@@ -44,6 +48,59 @@ export interface OpcionesPlan {
 
 export const claveEspacio = (dia: string, plantilla: CodigoPlantilla, espacio: number) => `${dia}|${plantilla}|${espacio}`
 
+/** Clave de una sesión que se mantiene entre semanas (para los cambios a mano). */
+export const claveSesion = (s: { dia: string; plantilla: CodigoPlantilla }) => `${s.dia}|${s.plantilla}`
+
+/** Cambios a mano de una sesión. */
+export function cambiosDeSesion(p: Personalizacion | undefined, clave: string) {
+  const de = (l: CambioSesion[]) => l.filter((c) => c.sesion === clave)
+  const x = p ?? personalizacionVacia()
+  return { fijados: de(x.fijados), quitados: de(x.quitados), agregados: de(x.agregados).sort((a, b) => a.espacio - b.espacio) }
+}
+
+/** Espacio sintético de un ejercicio agregado a mano: se dosifica según su propio bloque. */
+export function espacioAgregado(e: Ejercicio): Espacio {
+  const potencia = e.bloque === 'principal' && e.focos.includes('potencia') && !e.focos.includes('fuerza')
+  return { bloque: e.bloque, patrones: [e.patron], focoPreferido: potencia ? 'potencia' : null }
+}
+
+/** Espacio de la plantilla, o el sintético si el ejercicio fue agregado a mano. */
+export function espacioDe(plantilla: CodigoPlantilla, espacio: number, e: Ejercicio): Espacio {
+  return PLANTILLAS[plantilla][espacio] ?? espacioAgregado(e)
+}
+
+/** Prescripción de un ejercicio en un espacio, con los ajustes del tipo de semana (§6, §7, §9.3). */
+export function prescribirEn(
+  e: Ejercicio,
+  esp: Espacio,
+  espacio: number,
+  plantilla: CodigoPlantilla,
+  filtro: ContextoFiltro,
+  perfil: { nivel: Nivel; edad?: number },
+  tipo?: TipoSemana,
+): EjercicioPlan {
+  const zonas = zonasConPrecaucion(e, filtro)
+  const ctxDosis = contextoDosis(esp, espacio, plantilla, e)
+  const d = prescribir(e, ctxDosis, { nivel: perfil.nivel, edad: perfil.edad, conPrecaucion: zonas.length > 0 })
+  if (tipo === 'descarga') {
+    d.series = Math.max(1, Math.floor(d.series * 0.6))
+    d.rpeMax = Math.min(d.rpeMax, 6)
+    d.rpeMin = Math.min(d.rpeMin, d.rpeMax)
+  } else if (tipo === 'carrera') d.series = Math.max(1, Math.ceil(d.series * 0.5))
+  return {
+    ejercicioId: e.id,
+    espacio,
+    bloque: esp.bloque,
+    ...d,
+    cargable: e.cargable,
+    calidad: esPotencia(ctxDosis, e) || undefined,
+    semanasFallo: 0,
+    semanasSinProgreso: 0,
+    semanasRpeBajo: 0,
+    avisos: zonas.map((z) => `Cuida tu ${NOMBRE_ZONA[z]}: detente si aparece dolor.`),
+  }
+}
+
 /** Datos mínimos del perfil que necesita el motor; lanza ErrorPlan si falta algo. */
 export function entradaMotor(d: DatosApp) {
   const faltan: string[] = []
@@ -74,6 +131,8 @@ interface Elegido {
   espacio: number
   esp: Espacio
   ej: Ejercicio
+  /** Fijado a mano: no se recorta por duración. */
+  fijado?: boolean
 }
 
 /** §4.4: recorta espacios según la duración de la sesión. */
@@ -85,12 +144,12 @@ export function recortar(lista: Elegido[], plantilla: CodigoPlantilla, minutos: 
   const orden = ['accesorio', 'acondicionamiento', 'core', 'movilidad'] as const
   for (const bloque of orden) {
     for (let k = res.length - 1; k >= 0 && noAct() > maxEspacios; k--) {
-      if (res[k].esp.bloque === bloque) res = res.filter((_, j) => j !== k)
+      if (res[k].esp.bloque === bloque && !res[k].fijado) res = res.filter((_, j) => j !== k)
     }
   }
   if (plantilla === 'R') {
     for (let k = res.length - 1; k >= 0 && noAct() > maxEspacios; k--) {
-      if (res[k].esp.bloque === 'circuito' && res.filter((x) => x.esp.bloque === 'circuito').length > 3) {
+      if (res[k].esp.bloque === 'circuito' && !res[k].fijado && res.filter((x) => x.esp.bloque === 'circuito').length > 3) {
         res = res.filter((_, j) => j !== k)
       }
     }
@@ -173,10 +232,15 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
     const llenarSesion = (plantilla: CodigoPlantilla) => {
       const espacios = PLANTILLAS[plantilla]
       const indices = reducida ? [0, 2, 3, 6] : espacios.map((_, i) => i)
-      const usados = new Set<string>()
+      const cambios = cambiosDeSesion(datos.personalizacion, claveSesion({ dia, plantilla }))
+      // Los quitados a mano no vuelven a esta sesión: su espacio queda vacío y no se eligen en otro.
+      const espaciosQuitados = new Set(cambios.quitados.map((c) => c.espacio))
+      // Los agregados a mano también se reservan para que ningún espacio los tome.
+      const usados = new Set<string>([...cambios.quitados, ...cambios.agregados].map((c) => c.ejercicioId))
       const elegidos: Elegido[] = []
       const quitados: string[] = []
       for (const i of indices) {
+        if (espaciosQuitados.has(i)) continue
         const esp = espacios[i]
         const ctx: ContextoSeleccion = {
           ...filtro,
@@ -187,27 +251,40 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
           usosSemana,
           principalesVecinos: vecinos,
         }
-        let fijo = op.fijos?.get(claveEspacio(dia, plantilla, i))
-        if (fijo && op.progresiones?.has(fijo)) fijo = op.progresiones.get(fijo)
+        const pin = cambios.fijados.find((c) => c.espacio === i)
         let ej: Ejercicio | null = null
-        if (fijo && (op.fijarTodo || esBloqueFijo(esp.bloque))) {
-          const f = ejercicio(fijo)
-          ej = esElegible(f, filtro) && !usados.has(f.id) ? f : sustituir(fijo, esp, i, ctx)
+        if (pin) {
+          // Fijado a mano: se mantiene en todas las semanas y bloques mientras sea apto.
+          const f = ejercicio(pin.ejercicioId)
+          if (esElegible(f, filtro) && !usados.has(f.id)) ej = f
+          else {
+            ej = sustituir(f.id, esp, i, ctx)
+            avisosSesion.push(
+              `Tu ejercicio fijado ${f.nombre} no es apto esta semana${ej ? `: lo reemplaza ${ej.nombre}` : ''}. Vuelve cuando sea apto.`,
+            )
+          }
         } else {
-          ej = llenarEspacio(esp, i, ctx)
+          let fijo = op.fijos?.get(claveEspacio(dia, plantilla, i))
+          if (fijo && op.progresiones?.has(fijo)) fijo = op.progresiones.get(fijo)
+          if (fijo && (op.fijarTodo || esBloqueFijo(esp.bloque))) {
+            const f = ejercicio(fijo)
+            ej = esElegible(f, filtro) && !usados.has(f.id) ? f : sustituir(fijo, esp, i, ctx)
+          } else {
+            ej = llenarEspacio(esp, i, ctx)
+          }
+          // §8.3: al iniciar mesociclo, el ejercicio que llegó al tope pasa a su versión más difícil.
+          const nuevo = ej && op.progresiones?.get(ej.id)
+          if (nuevo && esElegible(ejercicio(nuevo), filtro) && !usados.has(nuevo)) ej = ejercicio(nuevo)
         }
-        // §8.3: al iniciar mesociclo, el ejercicio que llegó al tope pasa a su versión más difícil.
-        const nuevo = ej && op.progresiones?.get(ej.id)
-        if (nuevo && esElegible(ejercicio(nuevo), filtro) && !usados.has(nuevo)) ej = ejercicio(nuevo)
         if (ej) {
           usados.add(ej.id)
-          elegidos.push({ espacio: i, esp, ej })
+          elegidos.push({ espacio: i, esp, ej, fijado: !!pin && ej.id === pin.ejercicioId })
         } else {
           const m = motivoVacio(esp, i, ctx)
           if (m) quitados.push(m)
         }
       }
-      return { elegidos, quitados }
+      return { elegidos, quitados, cambios }
     }
 
     let plantilla = u.plantilla
@@ -222,28 +299,20 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
     }
     avisosSesion.push(...r.quitados)
     const finales = recortar(r.elegidos, plantilla, disp.minutosSesion)
-
-    const ejercicios: EjercicioPlan[] = finales.map(({ espacio, esp, ej }) => {
-      const zonas = zonasConPrecaucion(ej, filtro)
-      const ctxDosis = contextoDosis(esp, espacio, plantilla, ej)
-      const d = prescribir(ej, ctxDosis, {
-        nivel,
-        edad: perfil.edad,
-        conPrecaucion: zonas.length > 0,
-      })
-      return {
-        ejercicioId: ej.id,
-        espacio,
-        bloque: esp.bloque,
-        ...d,
-        cargable: ej.cargable,
-        calidad: esPotencia(ctxDosis, ej) || undefined,
-        semanasFallo: 0,
-        semanasSinProgreso: 0,
-        semanasRpeBajo: 0,
-        avisos: zonas.map((z) => `Cuida tu ${NOMBRE_ZONA[z]}: detente si aparece dolor.`),
+    // Agregados a mano: van al final de la sesión, no se recortan y se dosifican según su bloque.
+    for (const a of r.cambios.agregados) {
+      const ej = ejercicio(a.ejercicioId)
+      if (!esElegible(ej, filtro)) {
+        avisosSesion.push(`Tu ejercicio agregado ${ej.nombre} no es apto esta semana: vuelve cuando sea apto.`)
+      } else if (!finales.some((x) => x.ej.id === ej.id)) {
+        finales.push({ espacio: a.espacio, esp: espacioAgregado(ej), ej })
       }
-    })
+    }
+
+    // La dosis de la semana (descarga, carrera) se ajusta abajo para toda la sesión.
+    const ejercicios: EjercicioPlan[] = finales.map(({ espacio, esp, ej }) =>
+      prescribirEn(ej, esp, espacio, plantilla, filtro, { nivel, edad: perfil.edad }),
+    )
 
     // §6.3 contactos de salto
     const maxContactos = tipo === 'descarga' ? 20 : nivel === 'basico' ? 25 : 40
@@ -319,27 +388,8 @@ export function cambiarEjercicio(datos: DatosApp, plan: PlanSemanal, sesionId: s
         ...s,
         ejercicios: s.ejercicios.map((ep) => {
           if (ep.espacio !== espacio) return ep
-          const esp = PLANTILLAS[s.plantilla][espacio]
-          const ctxDosis = contextoDosis(esp, espacio, s.plantilla, nuevo)
-          const zonas = zonasConPrecaucion(nuevo, filtro)
-          const d = prescribir(nuevo, ctxDosis, { nivel: perfil.nivel, edad: perfil.edad, conPrecaucion: zonas.length > 0 })
-          if (plan.tipo === 'descarga') {
-            d.series = Math.max(1, Math.floor(d.series * 0.6))
-            d.rpeMax = Math.min(d.rpeMax, 6)
-            d.rpeMin = Math.min(d.rpeMin, d.rpeMax)
-          } else if (plan.tipo === 'carrera') d.series = Math.max(1, Math.ceil(d.series * 0.5))
-          return {
-            ejercicioId: nuevo.id,
-            espacio,
-            bloque: ep.bloque,
-            ...d,
-            cargable: nuevo.cargable,
-            calidad: esPotencia(ctxDosis, nuevo) || undefined,
-            semanasFallo: 0,
-            semanasSinProgreso: 0,
-            semanasRpeBajo: 0,
-            avisos: zonas.map((z) => `Cuida tu ${NOMBRE_ZONA[z]}: detente si aparece dolor.`),
-          }
+          const esp = espacioDe(s.plantilla, espacio, nuevo)
+          return { ...prescribirEn(nuevo, esp, espacio, s.plantilla, filtro, perfil, plan.tipo), bloque: ep.bloque }
         }),
       }
     }),

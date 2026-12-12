@@ -149,3 +149,38 @@ a.boton {
 .registro h3 { margin: 0; }
 .series { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
 .series input { width: 100%; }
+
+/* ── Herramientas de sesión (APP-5) ── */
+.marca { color: var(--acento); font-weight: 400; font-size: 0.85rem; }
+.barra-ejercicio { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 0; }
+.barra-ejercicio button { min-height: 44px; padding: 0 12px; font-size: 0.95rem; }
+.barra-ejercicio .descanso { flex: 1; text-align: left; }
+.edicion { display: flex; flex-direction: column; gap: 8px; }
+.lista-simple { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.lista-simple li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.agregar input, .agregar select { width: 100%; }
+.confirmar { margin-top: 12px; padding: 12px; border: 1px solid var(--peligro); border-radius: 10px; background: rgba(239, 68, 68, 0.08); }
+.confirmar p { margin: 0 0 8px; }
+
+.temporizador {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  width: min(608px, calc(100% - 16px));
+  z-index: 10;
+  background: #10251a;
+  border: 2px solid var(--primario);
+  border-radius: 14px;
+  padding: 8px 12px 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+.temporizador.fin { border-color: var(--acento); background: #2a2408; animation: latido 1s ease-in-out 3; }
+@keyframes latido { 50% { transform: translateX(-50%) scale(1.03); } }
+.temporizador-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.temporizador-cabecera .tenue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.temporizador .cerrar { min-height: 40px; min-width: 40px; padding: 0; background: transparent; border: none; color: var(--tenue); }
+.reloj { margin: 0; text-align: center; font-size: 2.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.temporizador.fin .reloj { color: var(--acento); font-size: 2rem; }
+.temporizador-botones { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; }
+.contenido:has(.temporizador) { padding-bottom: 280px; }

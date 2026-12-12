@@ -4,11 +4,27 @@ import { ejercicio, ETIQUETAS } from '../motor/biblioteca'
 import { textoDosis, textoRpe } from '../motor/dosis'
 import { normalizarLesiones } from '../motor/elegibilidad'
 import { desdeIso, fechaDeDia, lunesDe } from '../motor/fechas'
-import { cambiarEjercicio, entradaMotor, ErrorPlan, generarPlan, regenerarPlan } from '../motor/generar'
+import { iniciar, segundosDescanso, formatoReloj, type EstadoTemporizador } from '../motor/descanso'
+import {
+  agregarEjercicio,
+  alternarFijado,
+  cambiarEnSemana,
+  esAgregado,
+  estaFijado,
+  quitadosDeSesion,
+  quitarEjercicio,
+  reiniciarSemana,
+  restaurarEjercicio,
+  totalCambios,
+} from '../motor/edicion'
+import { entradaMotor, ErrorPlan, generarPlan, regenerarPlan } from '../motor/generar'
 import { adherencia, guardarRegistro, registrosDePlan, siguienteSemana, textoDolor } from '../motor/progresion'
 import { alternativasElegibles } from '../motor/seleccion'
 import { textoParaIA } from '../motor/textoIA'
+import { AgregarEjercicio } from './AgregarEjercicio'
+import { prepararAviso } from './aviso'
 import { RegistroForm } from './RegistroForm'
+import { Temporizador } from './Temporizador'
 
 interface Props {
   datos: DatosApp
@@ -39,6 +55,9 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
   const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
   const [registrando, setRegistrando] = useState<string | null>(null)
   const [textoIA, setTextoIA] = useState<string | null>(null)
+  const [temporizador, setTemporizador] = useState<EstadoTemporizador | null>(null)
+  const [reiniciando, setReiniciando] = useState(false)
+  const [borrarCambios, setBorrarCambios] = useState(false)
 
   function intentar(f: () => void) {
     try {
@@ -50,6 +69,14 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
 
   function reemplazarPlan(p: PlanSemanal) {
     onCambio({ ...datos, planes: [...datos.planes.slice(0, -1), p] })
+  }
+
+  /** Aplica un cambio a mano y muestra el mensaje. */
+  function editar(f: () => DatosApp, texto: string) {
+    intentar(() => {
+      onCambio(f())
+      setMensaje({ tipo: 'ok', texto })
+    })
   }
 
   if (!plan) {
@@ -109,6 +136,22 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
     })
   }
 
+  function reiniciar() {
+    intentar(() => {
+      onCambio(reiniciarSemana(datos, { borrarCambios }))
+      setReiniciando(false)
+      setBorrarCambios(false)
+      setRegistrando(null)
+      setMensaje({ tipo: 'ok', texto: 'Semana reiniciada desde cero.' })
+      window.scrollTo({ top: 0 })
+    })
+  }
+
+  function descanso(etiqueta: string, seg: number) {
+    prepararAviso()
+    setTemporizador(iniciar(etiqueta, seg, Date.now()))
+  }
+
   function regenerar() {
     if (!confirm('¿Rehacer el plan de esta semana con tu perfil actual? Se mantienen los ejercicios principales que sigan siendo aptos.')) return
     intentar(() => {
@@ -153,7 +196,35 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
           <button type="button" onClick={regenerar}>
             Rehacer esta semana con mi perfil actual
           </button>
+          {!reiniciando && (
+            <button type="button" className="peligro" onClick={() => setReiniciando(true)}>
+              Reiniciar esta semana desde cero
+            </button>
+          )}
         </div>
+        {reiniciando && (
+          <div className="confirmar" role="alertdialog" aria-label="Confirmar reinicio">
+            <p>
+              <strong>¿Reiniciar la semana {plan.numeroSemana}?</strong> Se vuelve a generar desde cero
+              {regs.length > 0 ? ` y se borran los ${regs.length} registros de esta semana` : ''}. Las semanas cerradas y su
+              historial no se tocan.
+            </p>
+            {totalCambios(datos) > 0 && (
+              <label className="opcion">
+                <input type="checkbox" checked={borrarCambios} onChange={(e) => setBorrarCambios(e.target.checked)} />
+                También olvidar mis cambios a mano ({totalCambios(datos)}: fijados, quitados y agregados)
+              </label>
+            )}
+            <div className="acciones">
+              <button type="button" className="peligro" onClick={reiniciar}>
+                Sí, reiniciar
+              </button>
+              <button type="button" onClick={() => setReiniciando(false)}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
         {regs.length === 0 && <p className="tenue">Registra al menos una sesión para poder pasar a la semana siguiente.</p>}
         {textoIA && (
           <label className="formulario">
@@ -179,10 +250,25 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
           onRegistrar={() => setRegistrando(s.id)}
           onCancelar={() => setRegistrando(null)}
           onGuardar={guardar}
-          onCambiarEjercicio={(espacio, id) => intentar(() => reemplazarPlan(cambiarEjercicio(datos, plan, s.id, espacio, id)))}
+          onCambiarEjercicio={(espacio, id) => intentar(() => onCambio(cambiarEnSemana(datos, s.id, espacio, id)))}
           onVideo={(id, url) => onCambio({ ...datos, videos: { ...datos.videos, [id]: url } })}
+          onDescanso={descanso}
+          onFijar={(espacio, nombre) =>
+            editar(
+              () => alternarFijado(datos, s.id, espacio),
+              estaFijado(datos, s, espacio) ? `${nombre} vuelve a rotar normalmente.` : `${nombre} queda fijado en las próximas semanas.`,
+            )
+          }
+          onQuitar={(espacio, nombre) =>
+            confirm(`¿Quitar ${nombre} de esta sesión? No volverá las semanas siguientes hasta que lo restaures.`) &&
+            editar(() => quitarEjercicio(datos, s.id, espacio), `Quitaste ${nombre}.`)
+          }
+          onRestaurar={(espacio, nombre) => editar(() => restaurarEjercicio(datos, s.id, espacio), `${nombre} vuelve a la sesión.`)}
+          onAgregar={(id, nombre) => editar(() => agregarEjercicio(datos, s.id, id), `Agregaste ${nombre}. Se mantiene y progresa las próximas semanas.`)}
         />
       ))}
+
+      {temporizador && <Temporizador estado={temporizador} onCambio={setTemporizador} onCerrar={() => setTemporizador(null)} />}
     </>
   )
 }
@@ -198,11 +284,19 @@ interface PropsSesion {
   onGuardar: (r: RegistroSesion) => void
   onCambiarEjercicio: (espacio: number, id: string) => void
   onVideo: (id: string, url: string) => void
+  onDescanso: (etiqueta: string, seg: number) => void
+  onFijar: (espacio: number, nombre: string) => void
+  onQuitar: (espacio: number, nombre: string) => void
+  onRestaurar: (espacio: number, nombre: string) => void
+  onAgregar: (id: string, nombre: string) => void
 }
 
 const COMPLETADA = { si: 'completa', parcial: 'en parte', no: 'no hecha' }
 
-function Sesion({ datos, plan, sesion, registro, registrando, onRegistrar, onCancelar, onGuardar, onCambiarEjercicio, onVideo }: PropsSesion) {
+function Sesion(props: PropsSesion) {
+  const { datos, plan, sesion, registro, registrando, onRegistrar, onCancelar, onGuardar, onCambiarEjercicio, onVideo } = props
+  const [editando, setEditando] = useState(false)
+  const quitados = quitadosDeSesion(datos, sesion)
   return (
     <section className={`tarjeta sesion clase-${sesion.clase.toLowerCase()}`}>
       <header className="cabecera-sesion">
@@ -226,12 +320,50 @@ function Sesion({ datos, plan, sesion, registro, registrando, onRegistrar, onCan
         <>
           <ol className="ejercicios">
             {sesion.ejercicios.map((ep) => (
-              <Ejercicio key={`${ep.espacio}-${ep.ejercicioId}`} datos={datos} sesion={sesion} ep={ep} onCambiar={onCambiarEjercicio} onVideo={onVideo} />
+              <Ejercicio
+                key={`${ep.espacio}-${ep.ejercicioId}`}
+                datos={datos}
+                sesion={sesion}
+                ep={ep}
+                editando={editando}
+                onCambiar={onCambiarEjercicio}
+                onVideo={onVideo}
+                onDescanso={props.onDescanso}
+                onFijar={props.onFijar}
+                onQuitar={props.onQuitar}
+              />
             ))}
           </ol>
+          {sesion.ejercicios.length === 0 && <p className="tenue">Esta sesión no tiene ejercicios. Agrega alguno o restaura un quitado.</p>}
+          {editando && (
+            <div className="edicion">
+              {quitados.length > 0 && (
+                <div className="subtarjeta">
+                  <p className="tenue">Quitados de esta sesión (no vuelven hasta que los restaures):</p>
+                  <ul className="lista-simple">
+                    {quitados.map((q) => {
+                      const nombre = ejercicio(q.ejercicioId).nombre
+                      return (
+                        <li key={q.espacio}>
+                          <span>{nombre}</span>
+                          <button type="button" onClick={() => props.onRestaurar(q.espacio, nombre)}>
+                            Restaurar
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+              <AgregarEjercicio datos={datos} sesion={sesion} onAgregar={props.onAgregar} />
+            </div>
+          )}
           <div className="acciones">
             <button type="button" className={registro ? '' : 'primario'} onClick={onRegistrar}>
               {registro ? `✓ Registrada (${COMPLETADA[registro.completada]}) · Editar` : 'Registrar sesión'}
+            </button>
+            <button type="button" aria-pressed={editando} onClick={() => setEditando(!editando)}>
+              {editando ? 'Listo' : 'Editar sesión'}
             </button>
           </div>
         </>
@@ -244,12 +376,19 @@ interface PropsEjercicio {
   datos: DatosApp
   sesion: SesionPlan
   ep: EjercicioPlan
+  editando: boolean
   onCambiar: (espacio: number, id: string) => void
   onVideo: (id: string, url: string) => void
+  onDescanso: (etiqueta: string, seg: number) => void
+  onFijar: (espacio: number, nombre: string) => void
+  onQuitar: (espacio: number, nombre: string) => void
 }
 
-function Ejercicio({ datos, sesion, ep, onCambiar, onVideo }: PropsEjercicio) {
+function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso, onFijar, onQuitar }: PropsEjercicio) {
   const e = ejercicio(ep.ejercicioId)
+  const fijado = estaFijado(datos, sesion, ep.espacio)
+  const agregado = esAgregado(datos, sesion, ep.espacio)
+  const seg = segundosDescanso(ep.descanso)
   const video = datos.videos[e.id] ?? e.video
   let alternativas: ReturnType<typeof alternativasElegibles> = []
   try {
@@ -278,7 +417,11 @@ function Ejercicio({ datos, sesion, ep, onCambiar, onVideo }: PropsEjercicio) {
     <li className="ejercicio">
       <details>
         <summary>
-          <span className="nombre">{e.nombre}</span>
+          <span className="nombre">
+            {e.nombre}
+            {fijado && <span className="marca"> · 📌 Fijado</span>}
+            {agregado && <span className="marca"> · Agregado</span>}
+          </span>
           <span className="dosis">
             {textoDosis(ep)} · {ep.descanso} · {textoRpe(ep)}
           </span>
@@ -341,6 +484,25 @@ function Ejercicio({ datos, sesion, ep, onCambiar, onVideo }: PropsEjercicio) {
           )}
         </div>
       </details>
+      {(seg || editando) && (
+        <div className="barra-ejercicio">
+          {seg && (
+            <button type="button" className="descanso" onClick={() => onDescanso(e.nombre, seg)} aria-label={`Iniciar descanso de ${formatoReloj(seg)}`}>
+              ⏱ Descanso {formatoReloj(seg)}
+            </button>
+          )}
+          {editando && !agregado && (
+            <button type="button" aria-pressed={fijado} onClick={() => onFijar(ep.espacio, e.nombre)}>
+              {fijado ? 'Soltar' : '📌 Fijar'}
+            </button>
+          )}
+          {editando && (
+            <button type="button" className="peligro" onClick={() => onQuitar(ep.espacio, e.nombre)}>
+              Quitar
+            </button>
+          )}
+        </div>
+      )}
     </li>
   )
 }

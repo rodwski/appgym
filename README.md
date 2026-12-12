@@ -27,13 +27,15 @@ npm run preview    # sirve dist/ para probar el service worker
 
 ## Estructura
 
-- `src/domain/types.ts` — modelo de datos tipado (esquema v2; `migracion.ts` convierte respaldos v1).
+- `src/domain/types.ts` — modelo de datos tipado (esquema v3; `migracion.ts` convierte respaldos v1 → v2 → v3).
 - `src/data/ejercicios.json`, `src/data/plantillas.json` — biblioteca v1 (80 ejercicios) y plantillas de sesión del Especialista MTB.
 - `src/motor/` — motor de reglas sin IA:
   - `elegibilidad.ts` (§1 filtros por ambiente, nivel, lesiones y dolor), `seleccion.ts` (§2 sustitución, §4.3 elección determinista),
   - `ubicacion.ts` (§4.2 reparto y §5 ubicación respecto de los días en bici), `dosis.ts` (§6 volumen),
   - `generar.ts` (arma la semana, §4.4 recorte por duración, §7 carrera), `progresion.ts` (§8 progresión, §8.5 adherencia, §9 descarga),
   - `textoIA.ts` (texto del botón «Copiar para revisar con IA»; no se envía a ningún servicio).
+  - `edicion.ts` (cambios a mano: agregar, quitar/restaurar, fijar y reiniciar la semana; se guardan en `personalizacion` y el motor los respeta las semanas siguientes),
+  - `descanso.ts` (temporizador de descanso: lee el descanso de la dosis, ±15 s, pausa; el aviso vibra y suena con Web Audio, sin internet).
 - `tools/` — `validar_biblioteca.py` (corre en CI), `simular.py` (referencia en Python) y `fixture_simular.py`, que genera el fixture con el que las pruebas comprueban que el motor TS elige igual que la referencia.
 - `src/storage/almacen.ts` — persistencia local.
 - `src/storage/respaldo.ts` — exportar/importar respaldo con validación.

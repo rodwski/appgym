@@ -71,3 +71,42 @@ describe('migración v1 → v2', () => {
     expect(d.disponibilidad).toEqual({ diasGym: ['lun', 'jue'], minutosSesion: 45, diasBici: [{ dia: 'sab', tipo: 'fuerte' }] })
   })
 })
+
+describe('migración v2 → v3 (cambios a mano)', () => {
+  it('un respaldo v2 entra con los cambios a mano vacíos y sin perder nada', () => {
+    const { personalizacion: _x, ...v2 } = { ...datosEjemplo(), version: 2 }
+    void _x
+    const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: v2 }))
+    expect(d).toEqual({ ...datosEjemplo(), personalizacion: { fijados: [], quitados: [], agregados: [] } })
+    expect(d.version).toBe(3)
+  })
+
+  it('los cambios a mano entran en el respaldo y vuelven igual', () => {
+    const original = {
+      ...datosEjemplo(),
+      personalizacion: {
+        fijados: [{ sesion: 'lun|F1', espacio: 2, ejercicioId: 'sentadilla-goblet' }],
+        quitados: [{ sesion: 'mie|P', espacio: 5, ejercicioId: 'flexiones' }],
+        agregados: [{ sesion: 'vie|F2', espacio: 100, ejercicioId: 'plancha-lateral' }],
+      },
+    }
+    expect(parsearRespaldo(serializarRespaldo(original))).toEqual(original)
+  })
+
+  it('descarta cambios a mano dañados o con ejercicios que ya no existen', () => {
+    const datos = {
+      ...datosEjemplo(),
+      personalizacion: {
+        fijados: [{ sesion: 'lun|F1', espacio: 2, ejercicioId: 'no-existe' }, { sesion: 'lun|F1', espacio: 'x', ejercicioId: 'flexiones' }],
+        quitados: 'mal',
+        agregados: [{ sesion: 'vie|F2', espacio: 3, ejercicioId: 'flexiones' }],
+      },
+    }
+    expect(parsearRespaldo(JSON.stringify({ app: 'appgym', datos })).personalizacion).toEqual({ fijados: [], quitados: [], agregados: [] })
+  })
+
+  it('rechaza cambios a mano que no son un objeto', () => {
+    const datos = { ...datosEjemplo(), personalizacion: [1, 2] }
+    expect(() => parsearRespaldo(JSON.stringify({ app: 'appgym', datos }))).toThrow('cambios a mano')
+  })
+})

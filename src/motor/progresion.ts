@@ -12,7 +12,7 @@ import {
 import { ejercicio, type Ejercicio } from './biblioteca'
 import { esElegible, normalizarLesiones, zonasConPrecaucion } from './elegibilidad'
 import { diasEntre, lunesDe, sumarDias } from './fechas'
-import { claveEspacio, entradaMotor, generarPlan } from './generar'
+import { cambiosDeSesion, claveEspacio, claveSesion, entradaMotor, generarPlan } from './generar'
 
 // ───────────────────────── §8.2 / §8.3 / §8.4 por ejercicio ─────────────────────────
 
@@ -228,7 +228,12 @@ export interface ResumenSemana {
  * Genera la semana siguiente al último plan aplicando §8 (progresión), §8.5 (adherencia),
  * §9 (descarga) y §7 (carrera).
  */
-export function siguienteSemana(datos: DatosApp, ahora: Date = new Date()): ResumenSemana {
+export function siguienteSemana(
+  datos: DatosApp,
+  ahora: Date = new Date(),
+  /** Reiniciar semana: regenera la semana en curso con su misma fecha de inicio. */
+  semanaForzada?: string,
+): ResumenSemana {
   const prev = datos.planes.at(-1)
   if (!prev) throw new Error('No hay un plan anterior.')
   const { perfil, foco, ambiente } = entradaMotor(datos)
@@ -239,6 +244,7 @@ export function siguienteSemana(datos: DatosApp, ahora: Date = new Date()): Resu
   let semanaInicio = sumarDias(prev.semanaInicio, 7)
   const hoy = lunesDe(ahora)
   if (hoy > semanaInicio) semanaInicio = hoy
+  if (semanaForzada) semanaInicio = semanaForzada
 
   // §1.4 ejercicios con dolor la semana pasada
   const excluidos = new Set(regs.flatMap((r) => r.ejercicios.filter((e) => e.dolor).map((e) => e.ejercicioId)))
@@ -332,7 +338,19 @@ export function siguienteSemana(datos: DatosApp, ahora: Date = new Date()): Resu
     for (const ep of s.ejercicios) {
       if (nuevoMeso) {
         const ant = ultimaCarga && buscarAnterior(ultimaCarga, s.dia, s.plantilla, ep)
-        if (ant?.ep.cargaKg) ep.cargaKg = ant.ep.cargaKg
+        const c = cambiosDeSesion(datos.personalizacion, claveSesion(s))
+        const aMano = [...c.fijados, ...c.agregados].some((x) => x.espacio === ep.espacio && x.ejercicioId === ep.ejercicioId)
+        if (aMano && ant && ant.ep.unidad === ep.unidad) {
+          // Fijado o agregado a mano: sigue desde donde iba en la última semana de carga (§9.3, sin subir).
+          Object.assign(ep, {
+            objetivo: ant.ep.objetivo,
+            cargaKg: ant.ep.cargaKg,
+            semanasFallo: ant.ep.semanasFallo,
+            semanasSinProgreso: ant.ep.semanasSinProgreso,
+            semanasRpeBajo: ant.ep.semanasRpeBajo,
+            listoParaProgresar: ant.ep.listoParaProgresar,
+          })
+        } else if (ant?.ep.cargaKg) ep.cargaKg = ant.ep.cargaKg
         continue
       }
       const ant = buscarAnterior(prev, s.dia, s.plantilla, ep)

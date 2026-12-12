@@ -1,4 +1,4 @@
-import { SCHEMA_VERSION, type DatosApp } from './types'
+import { personalizacionVacia, SCHEMA_VERSION, type DatosApp } from './types'
 
 /** Perfil de ejemplo (ficticio) para probar la app sin cargar datos reales. */
 export function datosEjemplo(): DatosApp {
@@ -24,5 +24,6 @@ export function datosEjemplo(): DatosApp {
     planes: [],
     registros: [],
     videos: {},
+    personalizacion: personalizacionVacia(),
   }
 }

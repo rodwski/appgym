@@ -1,4 +1,5 @@
-import { migrarV1 } from '../domain/migracion'
+import { limpiarPersonalizacion, migrarV1, migrarV2 } from '../domain/migracion'
+import { existeEjercicio } from '../motor/biblioteca'
 import { SCHEMA_VERSION, type DatosApp } from '../domain/types'
 
 export const APP_ID = 'appgym'
@@ -74,9 +75,13 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
   if (!Array.isArray(d.planes) || !Array.isArray(d.registros)) {
     throw new ErrorRespaldo('Faltan los planes o registros en el respaldo.')
   }
-  if (d.version < 2) return migrarV1(d)
+  // Migraciones versionadas: cada paso lleva a la versión siguiente sin perder datos.
+  if (d.version < 2) return migrarV2(migrarV1(d))
   if (d.videos !== undefined && !esObjeto(d.videos)) {
     throw new ErrorRespaldo('Los enlaces de vídeo del respaldo no son válidos.')
+  }
+  if (d.personalizacion !== undefined && !esObjeto(d.personalizacion)) {
+    throw new ErrorRespaldo('Los cambios a mano del respaldo no son válidos.')
   }
   return {
     version: SCHEMA_VERSION,
@@ -89,5 +94,7 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     planes: d.planes as DatosApp['planes'],
     registros: d.registros as DatosApp['registros'],
     videos: (d.videos ?? {}) as DatosApp['videos'],
+    // v2 no tenía cambios a mano: entran vacíos (mismo plan que antes).
+    personalizacion: limpiarPersonalizacion(d.personalizacion, existeEjercicio),
   }
 }

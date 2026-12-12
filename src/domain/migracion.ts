@@ -1,4 +1,4 @@
-import type { DatosApp, DiaSemana, FocoPrincipal, Lesion, LugarEntreno, Zona } from './types'
+import { ESPACIO_AGREGADO, personalizacionVacia, type CambioSesion, type DatosApp, type DiaSemana, type FocoPrincipal, type Lesion, type LugarEntreno, type Personalizacion, type Zona } from './types'
 
 type Crudo = Record<string, unknown>
 const obj = (v: unknown): Crudo | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Crudo) : null)
@@ -17,7 +17,10 @@ const ZONA_V1: Record<string, Zona | undefined> = {
  * o "pasada" sin perder la descripción; los días en bici sin tipo se marcan como "fuerte".
  * v1 no tenía generador, así que sus planes y registros (solo de ejemplo) no se migran.
  */
-export function migrarV1(d: Crudo): DatosApp {
+/** Datos con el formato v2 (sin cambios a mano). */
+export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion'> & { version: 2 }
+
+export function migrarV1(d: Crudo): DatosV2 {
   const notas: string[] = []
   const salud = obj(d.salud) ?? {}
   if (typeof salud.notas === 'string' && salud.notas) notas.push(salud.notas)
@@ -78,4 +81,33 @@ export function migrarV1(d: Crudo): DatosApp {
     registros: [],
     videos: {},
   }
+}
+
+/** v2 → v3: agrega los cambios a mano vacíos; el plan y el historial quedan igual. */
+export function migrarV2(d: DatosV2): DatosApp {
+  return { ...d, version: 3, personalizacion: personalizacionVacia() }
+}
+
+/**
+ * Limpia la personalización de un respaldo: descarta entradas mal formadas o con
+ * ejercicios que la biblioteca ya no tiene, para que el motor no falle.
+ */
+export function limpiarPersonalizacion(v: unknown, existe: (id: string) => boolean): Personalizacion {
+  const o = obj(v)
+  if (!o) return personalizacionVacia()
+  const lista = (x: unknown, agregados: boolean): CambioSesion[] =>
+    (Array.isArray(x) ? x : [])
+      .map(obj)
+      .filter(
+        (c): c is Crudo =>
+          !!c &&
+          typeof c.sesion === 'string' &&
+          typeof c.ejercicioId === 'string' &&
+          Number.isInteger(c.espacio) &&
+          (c.espacio as number) >= 0 &&
+          (agregados ? (c.espacio as number) >= ESPACIO_AGREGADO : true) &&
+          existe(c.ejercicioId),
+      )
+      .map((c) => ({ sesion: c.sesion as string, espacio: c.espacio as number, ejercicioId: c.ejercicioId as string }))
+  return { fijados: lista(o.fijados, false), quitados: lista(o.quitados, false), agregados: lista(o.agregados, true) }
 }
