@@ -11,11 +11,10 @@ import {
   type Zona,
 } from '../domain/types'
 import { ejercicio } from '../motor/biblioteca'
-import { normalizarLesiones } from '../motor/elegibilidad'
 import { kitDe } from '../motor/equipo'
 import { calentamiento } from '../motor/extras'
 import { desdeIso, iso, lunesDe } from '../motor/fechas'
-import { generarPlan } from '../motor/generar'
+import { generarPlan, lesionesDe } from '../motor/generar'
 import {
   avisosCalendario,
   consejoIntento,
@@ -83,7 +82,7 @@ export function TestCondicion({ datos, onCambio, onSalir }: Props) {
   const [hoy] = useState(() => iso(new Date()))
   const perfil = datos.perfil
   const kit = kitDe(datos)
-  const lesiones = useMemo(() => normalizarLesiones(datos.salud.lesiones), [datos.salud.lesiones])
+  const lesiones = useMemo(() => lesionesDe(datos), [datos])
   const propuestas = useMemo(() => pruebasPropuestas(kit, lesiones), [kit, lesiones])
   const pruebasPesas = useMemo(() => (perfil ? pruebasRM(kit, lesiones, perfil.nivel, perfil.edad) : []), [kit, lesiones, perfil])
 

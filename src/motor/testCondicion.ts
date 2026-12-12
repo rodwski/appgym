@@ -363,16 +363,23 @@ const UNIDADES_CON_RM = new Set(['reps', 'reps_lado'])
  * §11.4: carga de la primera semana = RM / (1 + (rMax + RIRobj) / 30) × 0,95, con RIRobj = 10 − rpeMax,
  * redondeada hacia abajo al peso disponible y con el tope del equipo (§1.4). null si no aplica.
  */
-export function cargaInicial(rmKg: number, ep: Pick<EjercicioPlan, 'ejercicioId' | 'unidad' | 'rangoMax' | 'rpeMax' | 'cargable'>, kit: Equipo): number | null {
+export function cargaInicial(
+  rmKg: number,
+  ep: Pick<EjercicioPlan, 'ejercicioId' | 'unidad' | 'rangoMax' | 'rpeMax' | 'cargable'>,
+  kit: Equipo,
+  /** Reglas v3 §2.4: 0,90 (retoma) o 1,00 (entrenado) con cargas declaradas. */
+  factor = 0.95,
+): number | null {
   if (!ep.cargable || !UNIDADES_CON_RM.has(ep.unidad) || !(rmKg > 0)) return null
   const e = ejercicio(ep.ejercicioId)
   const info = infoCarga(e, kit)
   if (!info) return null
   const rir = Math.max(0, 10 - ep.rpeMax)
-  const bruta = (rmKg / (1 + (ep.rangoMax + rir) / 30)) * 0.95
-  const abajo = redondearAbajoKit(bruta, info, info.paso)
+  const bruta = (rmKg / (1 + (ep.rangoMax + rir) / 30)) * factor
+  // 1e-6: que 28 × (4/3) / (4/3) no quede en 27,999… por el redondeo binario.
+  const abajo = redondearAbajoKit(bruta + 1e-6, info, info.paso)
   // Con lista de pesos, si ni la más liviana alcanza a quedar por debajo, no se sugiere (nunca redondear hacia arriba).
-  if (abajo > bruta + 1e-9) return null
+  if (abajo > bruta + 1e-6) return null
   const { cargaKg } = topeCarga(abajo, info, info.paso)
   const min = e.carga?.minKg ?? 0
   if (cargaKg <= 0 || cargaKg < min) return null

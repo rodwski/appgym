@@ -93,6 +93,8 @@ export function contextoDosis(esp: Espacio, i: number, plantilla: CodigoPlantill
   }
   // Saltos en el espacio de acondicionamiento: se dosifican como potencia (calidad y contactos contados).
   if (b === 'acondicionamiento' && e.patron === 'salto') return 'potencia'
+  // Reglas v3 §1.6.3: la dosis por fase la pone readaptacion.ts; acá solo la base suave.
+  if (b === 'readaptacion') return 'activacion'
   return b
 }
 

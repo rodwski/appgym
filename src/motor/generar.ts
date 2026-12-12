@@ -19,14 +19,18 @@ import {
   type SesionPlan,
   type TipoSemana,
   type Zona,
+  ESPACIO_READAPTACION,
 } from '../domain/types'
 import { ejercicio, NOMBRE_PLANTILLA, PLANTILLAS, type Ejercicio, type Espacio } from './biblioteca'
 import { contextoDosis, esPotencia, limitarContactos, prescribir } from './dosis'
-import { esElegible, kitFiltro, normalizarLesiones, zonasConPrecaucion, type ContextoFiltro } from './elegibilidad'
+import { esElegible, gradoFiltro, kitFiltro, permiteLesion, zonasConLimites, zonasConPrecaucion, type ContextoFiltro, type LesionFiltro } from './elegibilidad'
+import { aplicarExperiencia, avisoNivelExperiencia } from './experiencia'
+import { avisosLesion, lesionesMotor, TEXTO_BLOQUE_READAPTACION, type LesionMotor } from './lesiones'
+import { aplicarLimitesG1, avisosReadaptacion, tieneLimitesG1, bloqueReadaptacion, cargaPrimeraSemanaG1, dosisReadaptacion } from './readaptacion'
 import { enfasisActivo, esIndiceE2, espacioE2DeIndice, indiceE2, seriesConEnfasis, zonasE2 } from './enfasis'
 import { cargableCon, infoCarga, kitDe, permiteTecnica } from './equipo'
 import { calentamiento, vueltaCalma } from './extras'
-import { diaDeIndice, diasEntre, indiceDia } from './fechas'
+import { diaDeIndice, diasEntre, indiceDia, iso } from './fechas'
 import { esBloqueFijo, llenarEspacio, llenarEvitando, sustituir, type ContextoSeleccion } from './seleccion'
 import { claseDe, MIN_DIAS_DIVISION, reparto, ubicar } from './ubicacion'
 
@@ -54,6 +58,10 @@ export interface OpcionesPlan {
   excluidos?: ReadonlySet<string>
   /** Reemplazos a progresaA al iniciar mesociclo (§8.3): id viejo → id nuevo. */
   progresiones?: ReadonlyMap<string, string>
+  /** Reglas v3 §2.4: aplica la experiencia previa (por defecto, si no hay planes anteriores). */
+  primerPlan?: boolean
+  /** Reglas v3 §1.4: última carga conocida por ejercicio (para el 80 % de la primera semana con límites). */
+  cargasPrevias?: ReadonlyMap<string, number>
   /** Número de mesociclo (1, 2, 3…) para la variedad baja (reglas v2 §6). */
   indiceMesociclo?: number
   /** Variedad alta: esta semana cambian los accesorios (reglas v2 §6). */
@@ -98,6 +106,7 @@ export function prescribirEn(
   enfasis: readonly ZonaEnfasis[] = [],
 ): EjercicioPlan {
   const zonas = zonasConPrecaucion(e, filtro)
+  const zonasG1 = zonasConLimites(e, filtro)
   const ctxDosis = contextoDosis(esp, espacio, plantilla, e)
   const d = prescribir(e, ctxDosis, { nivel: perfil.nivel, edad: perfil.edad, conPrecaucion: zonas.length > 0 })
   // Reglas v2 §5 E1: antes de los multiplicadores de carrera y descarga.
@@ -110,7 +119,7 @@ export function prescribirEn(
     d.rpeMax = Math.min(d.rpeMax, 6)
     d.rpeMin = Math.min(d.rpeMin, d.rpeMax)
   } else if (tipo === 'carrera') d.series = Math.max(1, Math.ceil(d.series * 0.5))
-  return {
+  const ep: EjercicioPlan = {
     ejercicioId: e.id,
     espacio,
     bloque: esp.bloque,
@@ -123,10 +132,16 @@ export function prescribirEn(
     semanasRpeBajo: 0,
     avisos: zonas.map((z) => `Cuida tu ${NOMBRE_ZONA[z]}: detente si aparece dolor.`),
   }
+  // Reglas v3 §1.7: con una lesión calificada en G0, el ejercicio con precaución lleva semáforo del dolor.
+  const g0 = zonas.filter((z) => filtro.lesiones.some((l) => l.zona === z && l.tipo))
+  if (g0.length) ep.limites = g0.map((zona) => ({ zona, grado: 'G0' as const }))
+  // Reglas v3 §1.4: con límites por una lesión G1.
+  aplicarLimitesG1(ep, zonasG1)
+  return ep
 }
 
 /** Datos mínimos del perfil que necesita el motor; lanza ErrorPlan si falta algo. */
-export function entradaMotor(d: DatosApp) {
+export function entradaMotor(d: DatosApp, hoy: string = iso(new Date())) {
   const faltan: string[] = []
   if (!d.perfil) faltan.push('perfil')
   if (!d.ambiente && !d.equipo) faltan.push('lugar de entrenamiento')
@@ -139,7 +154,7 @@ export function entradaMotor(d: DatosApp) {
     ajustes: d.ajustes,
     foco: d.foco!,
     disp: d.disponibilidad!,
-    lesiones: normalizarLesiones(d.salud.lesiones),
+    lesiones: lesionesMotor(d.salud.lesiones, hoy),
   }
 }
 
@@ -176,7 +191,8 @@ export function recortar(lista: Elegido[], plantilla: CodigoPlantilla, minutos: 
   for (let k = res.length - 1; k >= 0 && noAct() > maxEspacios; k--) {
     if (esIndiceE2(res[k].espacio) && !res[k].fijado) res = res.filter((_, j) => j !== k)
   }
-  const orden = ['accesorio', 'acondicionamiento', 'core', 'movilidad'] as const
+  // Reglas v3 §1.6.4: la readaptación se quita después de accesorios y core, antes que los principales.
+  const orden = ['accesorio', 'acondicionamiento', 'core', 'movilidad', 'readaptacion'] as const
   for (const bloque of orden) {
     for (let k = res.length - 1; k >= 0 && noAct() > maxEspacios; k--) {
       if (res[k].esp.bloque === bloque && !res[k].fijado) res = res.filter((_, j) => j !== k)
@@ -197,15 +213,13 @@ function motivoVacio(esp: Espacio, i: number, ctx: ContextoSeleccion): string | 
   if (!ctx.lesiones.length) return null
   const sinLesion = llenarEspacio(esp, i, { ...ctx, lesiones: [] })
   if (!sinLesion) return null
-  const zona = ctx.lesiones.find(
-    (l) => sinLesion.contraindicaciones.includes(l.zona) || (l.estado === 'actual' && sinLesion.precauciones.includes(l.zona)),
-  )?.zona
+  const zona = ctx.lesiones.find((l) => !permiteLesion(sinLesion, l))?.zona
   return zona ? `Se quitó ${sinLesion.nombre} para cuidar tu ${NOMBRE_ZONA[zona]}.` : null
 }
 
 /** Genera el plan semanal (§1–§7). Determinista: mismas entradas → mismo plan. */
 export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
-  const { perfil, kit, ajustes, foco, disp, lesiones } = entradaMotor(datos)
+  const { perfil, kit, ajustes, foco, disp, lesiones } = entradaMotor(datos, op.semanaInicio)
   const nivel = perfil.nivel
   const numeroSemana = op.numeroSemana ?? 1
   const mesocicloId = op.mesocicloId ?? `m${numeroSemana}`
@@ -294,6 +308,9 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
 
   const filtro: ContextoFiltro = { kit, nivel, lesiones, excluidos: op.excluidos }
   let avisoEquipoSuperior = false
+  let sesionesConReadaptacion = 0
+  const infoReadaptacion = new Map<string, { zona: Zona; fase: 1 | 2 | 3 }>()
+  const primerPlan = op.primerPlan ?? datos.planes.length === 0
   const usosSemana = new Map<string, number>()
   const principalesPorDia = new Map<number, Set<string>>()
   const sesiones: SesionPlan[] = []
@@ -366,6 +383,24 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
           if (m) quitados.push(m)
         }
       }
+      // Reglas v3 §1.6: bloque de readaptación después de la activación y antes del primer principal.
+      const readapt: Elegido[] = []
+      if (plantilla !== 'T' && sesionesConReadaptacion < 4) {
+        const manana = diaDeIndice(u.dia + 1)
+        const sinImpacto = disp.diasBici.some((b) => b.dia === manana && b.tipo === 'fuerte')
+        let k = 0
+        for (const z of bloqueReadaptacion(lesiones, { filtro, mesocicloId, usados, sinImpacto })) {
+          for (const ej of z.ejercicios) {
+            usados.add(ej.id)
+            readapt.push({ espacio: ESPACIO_READAPTACION + k++, esp: { bloque: 'readaptacion', patrones: [ej.patron], focoPreferido: null }, ej })
+            infoReadaptacion.set(ej.id, { zona: z.zona, fase: z.fase })
+          }
+        }
+      }
+      if (readapt.length) {
+        const pos = elegidos.findIndex((x) => x.esp.bloque !== 'activacion' && x.esp.bloque !== 'movilidad')
+        elegidos.splice(pos < 0 ? elegidos.length : pos, 0, ...readapt)
+      }
       return { elegidos, quitados, cambios }
     }
 
@@ -399,12 +434,27 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
     }
 
     // La dosis de la semana (descarga, carrera) se ajusta abajo para toda la sesión.
-    const ejercicios: EjercicioPlan[] = finales.map(({ espacio, esp, ej }) =>
-      prescribirEn(ej, esp, espacio, plantilla, filtro, { nivel, edad: perfil.edad }, undefined, enf.activas),
-    )
+    const ejercicios: EjercicioPlan[] = finales.map(({ espacio, esp, ej }) => {
+      const ep = prescribirEn(ej, esp, espacio, plantilla, filtro, { nivel, edad: perfil.edad }, undefined, enf.activas)
+      const ra = esp.bloque === 'readaptacion' ? infoReadaptacion.get(ej.id) : undefined
+      if (ra) dosisReadaptacion(ep, ej, ra.fase, ra.zona)
+      return ep
+    })
+    if (ejercicios.some((x) => x.readaptacion)) {
+      sesionesConReadaptacion++
+      avisosSesion.push(TEXTO_BLOQUE_READAPTACION)
+    }
 
     // Reglas v2 §11.4: cargas iniciales del test de condición (solo si el piloto las aplicó).
     if (tipo !== 'descarga' && Object.keys(rmTest).length) aplicarCargasTest(ejercicios, rmTest, kit)
+    // Reglas v3 §2.4: el primer plan de quien ya entrena parte en su nivel de trabajo (no en semana de carrera).
+    if (primerPlan && tipo === 'carga') aplicarExperiencia(ejercicios, { datos: { ...datos, perfil }, kit, lesiones, rmTest, hoy: op.semanaInicio })
+    // Reglas v3 §1.4: la primera vez con límites, 80 % de la última carga conocida.
+    for (const ep of ejercicios) {
+      if (!ep.limites?.some((l) => l.grado === 'G1') || !ep.cargable) continue
+      const previa = ep.cargaKg ?? op.cargasPrevias?.get(ep.ejercicioId)
+      cargaPrimeraSemanaG1(ep, ejercicio(ep.ejercicioId), previa, kit)
+    }
 
     // §6.3 contactos de salto
     const maxContactos = tipo === 'descarga' ? 20 : nivel === 'basico' ? 25 : 40
@@ -453,8 +503,10 @@ export function generarPlan(datos: DatosApp, op: OpcionesPlan): PlanSemanal {
     avisos.push('Con tu equipo, las sesiones de tren superior quedan cortas. Te conviene cuerpo completo o sumar una banda elástica o una barra de dominadas.')
   }
 
-  const actuales = lesiones.filter((l) => l.estado === 'actual')
-  for (const l of actuales) avisos.unshift(textoSeguridad(l.zona))
+  avisos.unshift(...avisosReadaptacion(lesiones, diasGym.length))
+  const nivelExp = avisoNivelExperiencia(perfil)
+  if (nivelExp && primerPlan) avisos.push(nivelExp)
+  avisos.unshift(...avisosLesiones(datos, lesiones, op.semanaInicio))
 
   return {
     id: `plan-${op.semanaInicio}-${numeroSemana}`,
@@ -521,14 +573,18 @@ export function regenerarPlan(datos: DatosApp, plan: PlanSemanal, ahora?: Date):
     for (const ep of s.ejercicios) {
       const v = viejo?.ejercicios.find((x) => x.espacio === ep.espacio && x.ejercicioId === ep.ejercicioId)
       if (v && v.unidad === ep.unidad) {
+        // Reglas v3 §1.4: si recién entra con límites de G1, parte con el 80 % de la carga que tenía.
+        const recienG1 = tieneLimitesG1(ep) && !tieneLimitesG1(v)
+        if (recienG1) cargaPrimeraSemanaG1(ep, ejercicio(ep.ejercicioId), v.cargaKg, kitDe(datos))
         Object.assign(ep, {
           objetivo: v.objetivo,
-          cargaKg: v.cargaKg,
+          cargaKg: recienG1 ? ep.cargaKg : v.cargaKg,
           semanasFallo: v.semanasFallo,
           semanasSinProgreso: v.semanasSinProgreso,
           semanasRpeBajo: v.semanasRpeBajo,
           listoParaProgresar: v.listoParaProgresar,
-          nota: v.nota,
+          nota: recienG1 ? ep.nota : v.nota,
+          ...(v.calibracion ? { calibracion: v.calibracion } : {}),
         })
       }
     }
@@ -540,17 +596,21 @@ export function regenerarPlan(datos: DatosApp, plan: PlanSemanal, ahora?: Date):
  * Reglas v2 §2: división que se usa esta semana. Con lesión actual de hombro o muñeca, o con
  * menos días que el mínimo, las divisiones por grupo pasan a cuerpo completo (con aviso).
  */
-export function divisionEfectiva(
-  pedida: Division,
-  dias: number,
-  lesiones: { zona: Zona; estado: string }[],
-  avisos: string[],
-): Division {
+export function divisionEfectiva(pedida: Division, dias: number, lesiones: LesionFiltro[], avisos: string[]): Division {
   if (pedida !== 'superior_inferior' && pedida !== 'empuje_traccion_piernas') return pedida
-  const l = lesiones.find((x) => x.estado === 'actual' && (x.zona === 'hombro' || x.zona === 'muneca'))
+  // Reglas v3 §1.5: SC, G2 y G3 de hombro o muñeca, y G1 de muñeca → cuerpo completo; G1 de hombro → superior/inferior.
+  const l = lesiones.find((x) => {
+    if (x.zona !== 'hombro' && x.zona !== 'muneca') return false
+    const g = gradoFiltro(x)
+    return g === 'SC' || g === 'G2' || g === 'G3' || (g === 'G1' && x.zona === 'muneca')
+  })
   if (l) {
     avisos.push(`Mientras cuidas tu ${NOMBRE_ZONA[l.zona]}, usamos cuerpo completo: una sesión solo de tren superior quedaría casi vacía.`)
     return 'cuerpo_completo'
+  }
+  if (pedida === 'empuje_traccion_piernas' && lesiones.some((x) => x.zona === 'hombro' && gradoFiltro(x) === 'G1')) {
+    avisos.push('Mientras cuidas tu hombro, usamos superior/inferior: una sesión solo de empuje quedaría casi vacía.')
+    pedida = 'superior_inferior'
   }
   const min = MIN_DIAS_DIVISION[pedida]
   if (dias < min) {
@@ -567,4 +627,23 @@ export function divisionEfectiva(
 export const kitDelPlan = (d: DatosApp): Equipo => kitDe(d)
 
 /** Zonas de énfasis activas (sin las pausadas por lesión). */
-export const enfasisDe = (d: DatosApp): ZonaEnfasis[] => enfasisActivo(d.ajustes.enfasis, normalizarLesiones(d.salud.lesiones)).activas
+export const enfasisDe = (d: DatosApp): ZonaEnfasis[] => enfasisActivo(d.ajustes.enfasis, lesionesMotor(d.salud.lesiones, iso(new Date()))).activas
+
+/** Lesiones del perfil vistas por el motor hoy (reglas v3 §1.2). */
+export const lesionesDe = (d: DatosApp, hoy: string = iso(new Date())): LesionMotor[] => lesionesMotor(d.salud.lesiones, hoy)
+
+/**
+ * Avisos de lesiones del plan. Sin calificar (v2): el texto de siempre más el pedido de calificar.
+ * Calificadas: los textos de v3 §1.9 según el grado.
+ */
+function avisosLesiones(datos: DatosApp, lesiones: readonly LesionMotor[], hoy: string): string[] {
+  const out: string[] = []
+  for (const l of lesiones) {
+    if (l.grado === 'G0') continue
+    const crudas = datos.salud.lesiones.filter((x) => x.zona === l.zona)
+    const cruda = crudas.find((x) => x.tipo === l.tipo && x.estado === 'actual') ?? crudas[0]
+    if (l.grado === 'SC') out.push(textoSeguridad(l.zona))
+    for (const t of cruda ? avisosLesion(cruda, hoy) : []) if (!out.includes(t)) out.push(t)
+  }
+  return out
+}

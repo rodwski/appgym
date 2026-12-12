@@ -1,4 +1,18 @@
-import { limpiarAjustes, limpiarEquipo, limpiarPersonalizacion, limpiarTemporizador, limpiarTests, migrarV1, migrarV2, migrarV3, migrarV4, migrarV5 } from '../domain/migracion'
+import {
+  limpiarAjustes,
+  limpiarEquipo,
+  limpiarExperiencia,
+  limpiarLesiones,
+  limpiarPersonalizacion,
+  limpiarTemporizador,
+  limpiarTests,
+  migrarV1,
+  migrarV2,
+  migrarV3,
+  migrarV4,
+  migrarV5,
+  migrarV6,
+} from '../domain/migracion'
 import { PIEZAS } from '../motor/equipo'
 import { existeEjercicio } from '../motor/biblioteca'
 import { SCHEMA_VERSION, type DatosApp } from '../domain/types'
@@ -35,6 +49,14 @@ const esObjeto = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
 const esObjetoONulo = (v: unknown) => v === null || esObjeto(v)
+
+/** Perfil del respaldo; la experiencia previa (v7) se valida y, si no sirve, se descarta (= `nuevo`). */
+function perfilLimpio(d: Record<string, unknown>): DatosApp['perfil'] {
+  if (d.perfil == null) return null
+  const { experiencia, ...resto } = d.perfil as Record<string, unknown>
+  const exp = (d.version as number) >= 7 ? limpiarExperiencia(experiencia) : undefined
+  return { ...(resto as unknown as NonNullable<DatosApp['perfil']>), ...(exp ? { experiencia: exp } : {}) }
+}
 
 /**
  * Valida y convierte el contenido de un respaldo. Lanza ErrorRespaldo con un
@@ -77,7 +99,7 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     throw new ErrorRespaldo('Faltan los planes o registros en el respaldo.')
   }
   // Migraciones versionadas: cada paso lleva a la versión siguiente sin perder datos.
-  if (d.version < 2) return migrarV5(migrarV4(migrarV3(migrarV2(migrarV1(d)))))
+  if (d.version < 2) return migrarV6(migrarV5(migrarV4(migrarV3(migrarV2(migrarV1(d))))))
   if (d.videos !== undefined && !esObjeto(d.videos)) {
     throw new ErrorRespaldo('Los enlaces de vídeo del respaldo no son válidos.')
   }
@@ -90,8 +112,9 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
   if (d.temporizador !== undefined && !esObjeto(d.temporizador)) throw new ErrorRespaldo('Los ajustes del temporizador del respaldo no son válidos.')
   return {
     version: SCHEMA_VERSION,
-    perfil: (d.perfil ?? null) as DatosApp['perfil'],
-    salud: d.salud as unknown as DatosApp['salud'],
+    perfil: perfilLimpio(d),
+    // v7: lesiones con grado. Las de v2–v6 quedan sin calificar (SC) o en G0, igual que antes (reglas v3 §4.2).
+    salud: { ...(d.salud as unknown as DatosApp['salud']), lesiones: limpiarLesiones((d.salud as Record<string, unknown>).lesiones) },
     bicicleta: (d.bicicleta ?? null) as DatosApp['bicicleta'],
     ambiente: (d.ambiente ?? null) as DatosApp['ambiente'],
     foco: (d.foco ?? null) as DatosApp['foco'],

@@ -20,8 +20,19 @@ import {
   type TipoBici,
   type TipoDiaBici,
   type Zona,
+  NOMBRE_TIPO_LESION,
+  TIPOS_LESION,
+  type Experiencia,
+  type MesesContinuos,
+  type SemanasSinEntrenar,
+  type TipoLesion,
 } from '../domain/types'
-import { kitDe } from '../motor/equipo'
+import { cargableCon, kitDe } from '../motor/equipo'
+import { EJERCICIOS } from '../motor/biblioteca'
+import { ORDEN_NIVEL } from '../motor/elegibilidad'
+import { categoriaExperiencia, NOMBRE_CATEGORIA } from '../motor/experiencia'
+import { iso } from '../motor/fechas'
+import { alarmasDe, CIRUGIA, ESCALA_DOLOR, gradoDe, NOMBRE_GRADO, reevaluar, TEXTO_GRADO } from '../motor/lesiones'
 import { AjustesForm } from './AjustesForm'
 import { EquipoForm } from './EquipoForm'
 
@@ -67,6 +78,25 @@ export function PerfilForm({ datos, onCambio }: Props) {
     return r
   })
   const [mensaje, setMensaje] = useState<string | null>(null)
+  const [hoy] = useState(() => iso(new Date()))
+
+  const ex = p?.experiencia
+  const [meses, setMeses] = useState<MesesContinuos | ''>(ex?.mesesContinuos ?? '')
+  const [semanasSin, setSemanasSin] = useState<SemanasSinEntrenar>(ex?.semanasSinEntrenar ?? 0)
+  const [cargas, setCargas] = useState<Experiencia['cargas']>(ex?.cargas ?? {})
+  const [nuevaCarga, setNuevaCarga] = useState('')
+  const cargablesKit = EJERCICIOS.filter(
+    (e) => !e.readaptacion && cargableCon(e, equipo) && e.carga && (e.bloque === 'principal' || e.bloque === 'accesorio') && ORDEN_NIVEL[e.nivel] <= ORDEN_NIVEL[nivel],
+  ).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const experiencia: Experiencia | undefined =
+    meses === ''
+      ? undefined
+      : {
+          mesesContinuos: meses,
+          semanasSinEntrenar: semanasSin,
+          cargas: meses >= 3 ? cargas : {},
+          declaradaEn: ex?.declaradaEn ?? '',
+        }
 
   function alternarDiaGym(dia: DiaSemana) {
     setDiasGym((prev) => (prev.includes(dia) ? prev.filter((x) => x !== dia) : DIAS_SEMANA.filter((x) => x === dia || prev.includes(x))))
@@ -76,7 +106,32 @@ export function PerfilForm({ datos, onCambio }: Props) {
     setLesiones((l) => [...l, { id: `lesion-${Date.now()}`, zona: 'rodilla', estado: 'actual', lado: 'no_aplica', descripcion: '' }])
   }
   function cambiarLesion(id: string, cambio: Partial<Lesion>) {
-    setLesiones((l) => l.map((x) => (x.id === id ? { ...x, ...cambio, porDolorRegistrado: cambio.estado ? false : x.porDolorRegistrado } : x)))
+    setLesiones((l) =>
+      l.map((x) => {
+        if (x.id !== id) return x
+        const n = { ...x, ...cambio, porDolorRegistrado: cambio.estado || cambio.tipo ? false : x.porDolorRegistrado }
+        // Reglas v3 §1.1: «Sigo un plan de mi kinesiólogo» viene marcado para cirugía, fractura y luxación.
+        if (cambio.tipo && !x.tipo) n.planKinesiologo = CIRUGIA.has(cambio.tipo)
+        return n
+      }),
+    )
+  }
+
+  /** Al guardar, un cambio de dolor queda como evaluación (reglas v3 §1.8: mejora de a un grado por semana). */
+  function lesionesParaGuardar(): Lesion[] {
+    return lesiones.map((l) => {
+      if (!l.tipo || l.dolorReposo === undefined || l.dolorMovimiento === undefined || l.estado !== 'actual') return l
+      const antes = datos.salud.lesiones.find((x) => x.id === l.id)
+      const cambio =
+        !antes ||
+        antes.dolorReposo !== l.dolorReposo ||
+        antes.dolorMovimiento !== l.dolorMovimiento ||
+        !!antes.alarma !== !!l.alarma ||
+        !l.evaluaciones?.length
+      if (!cambio) return l
+      const base: Lesion = { ...l, dolorReposo: antes?.dolorReposo, dolorMovimiento: antes?.dolorMovimiento, alarma: antes?.alarma }
+      return reevaluar(base, { reposo: l.dolorReposo, movimiento: l.dolorMovimiento, alarma: !!l.alarma }, hoy)
+    })
   }
 
   function guardar(e: FormEvent) {
@@ -90,8 +145,19 @@ export function PerfilForm({ datos, onCambio }: Props) {
         nivel,
         pesoKg: numOpcional(peso),
         alturaCm: numOpcional(altura),
+        ...(experiencia
+          ? {
+              experiencia: {
+                ...experiencia,
+                declaradaEn:
+                  ex && ex.mesesContinuos === meses && ex.semanasSinEntrenar === semanasSin && ex.cargas === cargas
+                    ? ex.declaradaEn
+                    : new Date().toISOString(),
+              },
+            }
+          : {}),
       },
-      salud: { lesiones, notas: notasSalud.trim() || undefined },
+      salud: { lesiones: lesionesParaGuardar(), notas: notasSalud.trim() || undefined },
       bicicleta: { tipo: tipoBici, recorridoDelanteroMm: numOpcional(recDel), recorridoTraseroMm: numOpcional(recTra), rodado: rodado || undefined },
       ambiente: { lugar: equipo.atajo ?? datos.ambiente?.lugar ?? 'gimnasio' },
       equipo,
@@ -158,11 +224,105 @@ export function PerfilForm({ datos, onCambio }: Props) {
       </fieldset>
 
       <fieldset className="tarjeta">
+        <legend>Experiencia entrenando fuerza</legend>
+        <label>
+          ¿Cuántos meses llevas entrenando fuerza (pesas, máquinas o peso corporal con carga) al menos 2 veces por semana, sin parar más
+          de 2 semanas seguidas?
+          <select value={meses} onChange={(e) => setMeses(e.target.value === '' ? '' : (Number(e.target.value) as MesesContinuos))}>
+            <option value="">Prefiero no responder</option>
+            <option value="0">Nunca o menos de 1</option>
+            <option value="1">1–2 meses</option>
+            <option value="3">3–5 meses</option>
+            <option value="6">6–11 meses</option>
+            <option value="12">12 o más</option>
+          </select>
+        </label>
+        {meses !== '' && (
+          <label>
+            ¿Cuándo fue tu última sesión de fuerza?
+            <select value={semanasSin} onChange={(e) => setSemanasSin(Number(e.target.value) as SemanasSinEntrenar)}>
+              <option value="0">Esta semana o la pasada</option>
+              <option value="2">Hace 2 a 4 semanas</option>
+              <option value="5">Hace más de 4 semanas</option>
+            </select>
+          </label>
+        )}
+        <p className="tenue">
+          {NOMBRE_CATEGORIA[categoriaExperiencia(experiencia, numOpcional(edad))]} Se aplica en tu primer plan o al reiniciar la semana
+          sin historial.
+        </p>
+        {meses !== '' && meses >= 3 && (
+          <div className="subtarjeta">
+            <p>
+              <strong>¿Cuánto levantas hoy?</strong> (opcional) Kilos × repeticiones de una serie reciente y, si quieres, el RPE.
+            </p>
+            {Object.entries(cargas).map(([id, c]) => {
+              const e = EJERCICIOS.find((x) => x.id === id)
+              const cambiar = (cc: Partial<typeof c>) => setCargas((x) => ({ ...x, [id]: { ...c, ...cc } }))
+              return (
+                <div key={id} className="fila">
+                  <span>{e?.nombre ?? id}</span>
+                  <label>
+                    kg
+                    <input type="number" inputMode="decimal" min="0.5" max="500" step="0.5" value={c.cargaKg} onChange={(x) => cambiar({ cargaKg: Number(x.target.value) })} />
+                  </label>
+                  <label>
+                    Reps
+                    <input type="number" inputMode="numeric" min="1" max="30" value={c.reps} onChange={(x) => cambiar({ reps: Number(x.target.value) })} />
+                  </label>
+                  <label>
+                    RPE
+                    <select value={c.rpe ?? ''} onChange={(x) => cambiar({ rpe: x.target.value === '' ? undefined : Number(x.target.value) })}>
+                      <option value="">—</option>
+                      {[6, 7, 8, 9, 10].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="peligro"
+                    onClick={() => setCargas((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== id)))}
+                  >
+                    Quitar
+                  </button>
+                </div>
+              )
+            })}
+            <label>
+              Agregar ejercicio
+              <select
+                value={nuevaCarga}
+                onChange={(e) => {
+                  const id = e.target.value
+                  setNuevaCarga('')
+                  if (id) setCargas((x) => ({ ...x, [id]: { cargaKg: 20, reps: 8, fecha: hoy } }))
+                }}
+              >
+                <option value="">Elige un ejercicio…</option>
+                {cargablesKit
+                  .filter((e) => !cargas[e.id])
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.nombre}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </div>
+        )}
+      </fieldset>
+
+      <fieldset className="tarjeta">
         <legend>Salud y lesiones</legend>
         <p className="tenue">
-          <strong>Actual</strong>: duele o estás en recuperación (se sacan los ejercicios que la cargan). <strong>Pasada</strong>: zona a
-          proteger (se permiten algunos con esfuerzo moderado).
+          <strong>Actual</strong>: te molesta hoy o está en recuperación. Marca qué te dijo un profesional y cuánto te duele: con eso el
+          plan decide si la entrenas normal, con límites, con ejercicios de readaptación o si la deja descansar. <strong>Pasada</strong>: ya
+          pasó, solo quieres cuidarla. La app no diagnostica.
         </p>
+        <p className="tenue">{ESCALA_DOLOR}</p>
         {lesiones.length === 0 && <p>Sin lesiones registradas.</p>}
         {lesiones.map((l) => (
           <div key={l.id} className="subtarjeta">
@@ -195,6 +355,16 @@ export function PerfilForm({ datos, onCambio }: Props) {
                 </select>
               </label>
             </div>
+            {l.estado === 'actual' && <CamposLesion lesion={l} onCambio={(c) => cambiarLesion(l.id, c)} />}
+            {(() => {
+              const g = gradoDe(l, hoy)
+              const t = TEXTO_GRADO[g](l.zona)
+              return (
+                <p className={g === 'G3' || g === 'SC' ? 'aviso' : 'tenue'}>
+                  <strong>Grado: {NOMBRE_GRADO[g]}.</strong> {t}
+                </p>
+              )
+            })()}
             <label>
               Detalle
               <input value={l.descripcion} onChange={(e) => cambiarLesion(l.id, { descripcion: e.target.value })} />
@@ -324,5 +494,60 @@ export function PerfilForm({ datos, onCambio }: Props) {
         </p>
       )}
     </form>
+  )
+}
+
+/** Reglas v3 §1.1: tipo, dolor, señales de alarma, fecha, alta y plan del kinesiólogo. */
+function CamposLesion({ lesion: l, onCambio }: { lesion: Lesion; onCambio: (c: Partial<Lesion>) => void }) {
+  const d10 = (v: string): number | undefined => (v.trim() === '' ? undefined : Math.min(10, Math.max(0, Math.round(Number(v)))))
+  return (
+    <>
+      <label>
+        ¿Qué te dijo un profesional que tienes?
+        <select value={l.tipo ?? ''} onChange={(e) => onCambio({ tipo: (e.target.value || undefined) as TipoLesion | undefined })}>
+          <option value="">Elige…</option>
+          {TIPOS_LESION.map((t) => (
+            <option key={t} value={t}>
+              {NOMBRE_TIPO_LESION[t]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="fila">
+        <label>
+          Dolor quieto (0–10)
+          <input type="number" inputMode="numeric" min="0" max="10" value={l.dolorReposo ?? ''} onChange={(e) => onCambio({ dolorReposo: d10(e.target.value) })} />
+        </label>
+        <label>
+          Dolor al usarla (0–10)
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            max="10"
+            value={l.dolorMovimiento ?? ''}
+            onChange={(e) => onCambio({ dolorMovimiento: d10(e.target.value) })}
+          />
+        </label>
+        <label>
+          {l.tipo && CIRUGIA.has(l.tipo) ? 'Fecha de la cirugía' : '¿Desde cuándo?'}
+          <input type="date" value={l.inicio ?? ''} onChange={(e) => onCambio({ inicio: e.target.value || undefined })} />
+        </label>
+      </div>
+      <label className="opcion">
+        <input type="checkbox" checked={!!l.alarma} onChange={(e) => onCambio({ alarma: e.target.checked })} />
+        Tengo alguno de estos: {alarmasDe(l.zona).map((a) => a.toLowerCase()).join(' · ')}
+      </label>
+      {l.tipo && CIRUGIA.has(l.tipo) && (
+        <label className="opcion">
+          <input type="checkbox" checked={!!l.altaProfesional} onChange={(e) => onCambio({ altaProfesional: e.target.checked })} />
+          Un profesional me autorizó a entrenar esta zona
+        </label>
+      )}
+      <label className="opcion">
+        <input type="checkbox" checked={!!l.planKinesiologo} onChange={(e) => onCambio({ planKinesiologo: e.target.checked })} />
+        Sigo ejercicios que me dio mi kinesiólogo (la app no agrega readaptación)
+      </label>
+    </>
   )
 }

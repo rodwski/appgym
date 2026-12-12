@@ -13,9 +13,13 @@
  * v5: historial del test de condición (reglas v2 §11, APP-7).
  *
  * v6: ajustes del aviso del temporizador de descanso (sonido, vibración, aviso previo), APP-13.
+ *
+ * v7: lesiones por grado (tipo, dolor 0–10, alarma, readaptación, semáforo del dolor) y experiencia
+ * previa del piloto (reglas v3 §1, §2 y §4, APP-9). Las reglas v3 lo llaman «esquema v6»: acá es v7
+ * porque APP-13 ya usó el 6. Todos los campos nuevos son opcionales: sin ellos el plan es igual al de v6.
  */
 
-export const SCHEMA_VERSION = 6 as const
+export const SCHEMA_VERSION = 7 as const
 
 export type Disciplina = 'enduro' | 'downhill' | 'ambas'
 export type Nivel = 'basico' | 'intermedio' | 'avanzado'
@@ -48,6 +52,31 @@ export interface Perfil {
   disciplina: Disciplina
   /** Nivel de entrenamiento en gimnasio (no de manejo). */
   nivel: Nivel
+  /** Experiencia previa (reglas v3 §2). Sin valor = `nuevo` (plan igual al de v6). */
+  experiencia?: Experiencia
+}
+
+// ───────────────────────── Experiencia previa (reglas v3 §2) ─────────────────────────
+
+export type MesesContinuos = 0 | 1 | 3 | 6 | 12
+export type SemanasSinEntrenar = 0 | 2 | 5
+export type CategoriaExperiencia = 'nuevo' | 'retoma' | 'entrenado'
+
+export interface CargaDeclarada {
+  cargaKg: number
+  reps: number
+  rpe?: number
+  /** YYYY-MM-DD */
+  fecha: string
+}
+
+export interface Experiencia {
+  mesesContinuos: MesesContinuos
+  semanasSinEntrenar: SemanasSinEntrenar
+  /** Lo que levanta hoy, por id de ejercicio (§2.5). */
+  cargas: Record<string, CargaDeclarada>
+  /** ISO completo. */
+  declaradaEn: string
 }
 
 export type Zona = 'rodilla' | 'hombro' | 'lumbar' | 'muneca' | 'tobillo' | 'cuello'
@@ -65,6 +94,55 @@ export const NOMBRE_ZONA: Record<Zona, string> = {
 export type EstadoLesion = 'actual' | 'pasada'
 export type Lado = 'izquierdo' | 'derecho' | 'ambos' | 'no_aplica'
 
+/** Reglas v3 §1.1: lo elige el piloto (lo que le dijo un profesional); la app no diagnostica. */
+export type TipoLesion =
+  | 'tendinopatia'
+  | 'esguince'
+  | 'desgarro'
+  | 'contusion'
+  | 'postoperatorio'
+  | 'fractura'
+  | 'luxacion'
+  | 'dolor_inespecifico'
+  | 'otro'
+
+export const TIPOS_LESION: readonly TipoLesion[] = [
+  'tendinopatia',
+  'esguince',
+  'desgarro',
+  'contusion',
+  'postoperatorio',
+  'fractura',
+  'luxacion',
+  'dolor_inespecifico',
+  'otro',
+]
+
+export const NOMBRE_TIPO_LESION: Record<TipoLesion, string> = {
+  tendinopatia: 'Tendinopatía o tendinitis',
+  esguince: 'Esguince',
+  desgarro: 'Desgarro muscular',
+  contusion: 'Contusión o golpe',
+  postoperatorio: 'Operación (cirugía)',
+  fractura: 'Fractura',
+  luxacion: 'Luxación (se salió la articulación)',
+  dolor_inespecifico: 'No sé / nadie me lo dijo',
+  otro: 'Otro',
+}
+
+/** Grado de la lesión (reglas v3 §1.2). SC = sin calificar (igual que una lesión «actual» de v2). */
+export type Grado = 'G0' | 'G1' | 'G2' | 'G3' | 'SC'
+export type ColorDolor = 'verde' | 'amarillo' | 'rojo'
+
+/** Reevaluación semanal de una lesión (reglas v3 §1.8). */
+export interface EvaluacionLesion {
+  /** YYYY-MM-DD */
+  fecha: string
+  reposo: number
+  movimiento: number
+  alarma: boolean
+}
+
 export interface Lesion {
   id: string
   zona: Zona
@@ -73,6 +151,34 @@ export interface Lesion {
   descripcion: string
   /** true si la agregó la app porque se registró dolor en una sesión. */
   porDolorRegistrado?: boolean
+  // v7 (reglas v3 §1): todos opcionales. Sin tipo o sin dolor = SC.
+  tipo?: TipoLesion
+  /** Dolor quieto, 0–10. */
+  dolorReposo?: number
+  /** Dolor al usar la zona, 0–10. */
+  dolorMovimiento?: number
+  /** Alguna señal de alarma (§1.1). */
+  alarma?: boolean
+  /** Desde cuándo (o fecha de la cirugía), YYYY-MM-DD. */
+  inicio?: string
+  /** Cirugía, fractura o luxación: un profesional autorizó entrenar la zona. */
+  altaProfesional?: boolean
+  /** Sigue ejercicios de su kinesiólogo: la app no agrega readaptación. */
+  planKinesiologo?: boolean
+  faseReadaptacion?: 1 | 2 | 3
+  /** Semanas verdes seguidas en la fase actual (§1.6.5). */
+  semanasVerdes?: number
+  /** Reevaluaciones seguidas en el mismo grado (para «sin mejoría», §1.8). */
+  semanasEnGrado?: number
+  /** Grado mínimo por semáforo rojo (§1.7), hasta una semana entera verde. */
+  gradoForzado?: 'G2' | 'G3'
+  /** Grado mínimo por mejoría: baja como máximo un nivel por semana (§1.8). */
+  gradoPiso?: 'G1' | 'G2'
+  /** Fechas de sesiones rojas (para «2 rojos en 14 días»). */
+  rojos?: string[]
+  evaluaciones?: EvaluacionLesion[]
+  /** Último plan cuya semana ya se cerró para esta lesión (cierre idempotente, §1.6.5). */
+  cierre?: string
 }
 
 export interface Salud {
@@ -213,6 +319,7 @@ export type BloqueEspacio =
   | 'movilidad'
   | 'tecnica'
   | 'circuito'
+  | 'readaptacion'
 
 /** Cómo se cuenta cada serie en la vista y en el registro. */
 export type Unidad = 'reps' | 'reps_lado' | 'segundos' | 'segundos_lado' | 'metros' | 'intervalos' | 'circuito'
@@ -256,6 +363,14 @@ export interface EjercicioPlan {
   tope?: { fase: 'reps' | 'tempo'; semanas: number }
   /** Tempo indicado, por ejemplo "3-0-1" (bajada lenta). */
   tempo?: string
+  /** Reglas v3 §1.4: zonas por las que va con límites (G1) o con precaución (G0). */
+  limites?: { zona: Zona; grado: 'G0' | 'G1' }[]
+  /** Reglas v3 §1.6: ejercicio del bloque de readaptación. */
+  readaptacion?: { zona: Zona; fase: 1 | 2 | 3 }
+  /** Reglas v3 §1.7: semanas seguidas con dolor amarillo en el ejercicio. */
+  semanasAmarillo?: number
+  /** Reglas v3 §2.7: semanas de calibración que quedan (un fallo baja 10 % enseguida). */
+  calibracion?: number
 }
 
 /** Calentamiento o vuelta a la calma de una sesión (reglas v2 §7). No se registra ni progresa. */
@@ -311,8 +426,25 @@ export interface EjercicioRegistrado {
   cargaKg?: number
   /** Esfuerzo percibido 1–10 del ejercicio. */
   rpe?: number
-  /** Zona donde hubo dolor, si hubo. */
+  /**
+   * Zona donde hubo dolor que cuenta para sacar el ejercicio (v1 §1.4). En v7 solo se marca con
+   * dolor ≥ 4 en una zona sin lesión o con dolor rojo (≥ 6) en una zona con lesión.
+   */
   dolor?: Zona | null
+  /** v7: dolor máximo 0–10 durante el ejercicio, en `dolorZona` (semáforo, reglas v3 §1.7). */
+  dolorValor?: number
+  dolorZona?: Zona
+  /** v7: tuvo que parar el ejercicio por dolor (cuenta como rojo). */
+  paroPorDolor?: boolean
+}
+
+/** Control del día siguiente (reglas v3 §1.7). */
+export interface ControlDolor {
+  zona: Zona
+  valor: number
+  /** YYYY-MM-DD */
+  fecha: string
+  color: ColorDolor
 }
 
 export type Completada = 'si' | 'parcial' | 'no'
@@ -325,6 +457,8 @@ export interface RegistroSesion {
   completada: Completada
   ejercicios: EjercicioRegistrado[]
   notas?: string
+  /** v7: respuestas del día siguiente a esta sesión. */
+  controlDolor?: ControlDolor[]
 }
 
 // ───────────────────────── Cambios a mano (APP-5) ─────────────────────────
@@ -353,6 +487,8 @@ export const personalizacionVacia = (): Personalizacion => ({ fijados: [], quita
 
 /** Primer índice de espacio para ejercicios agregados a mano. */
 export const ESPACIO_AGREGADO = 100
+/** Primer índice de espacio del bloque de readaptación (reglas v3 §1.6.4). */
+export const ESPACIO_READAPTACION = 200
 
 // ───────────────────────── Test de condición (reglas v2 §11) ─────────────────────────
 

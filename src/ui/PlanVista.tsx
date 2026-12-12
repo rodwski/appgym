@@ -4,7 +4,6 @@ import { ejercicio, ETIQUETAS } from '../motor/biblioteca'
 import { textoDosis, textoRpe } from '../motor/dosis'
 import { CATALOGO, conPieza } from '../motor/equipo'
 import { textoAproximacion } from '../motor/extras'
-import { normalizarLesiones } from '../motor/elegibilidad'
 import { desdeIso, fechaDeDia, lunesDe } from '../motor/fechas'
 import { iniciar, segundosDescanso, formatoReloj, type EstadoTemporizador } from '../motor/descanso'
 import {
@@ -19,13 +18,14 @@ import {
   restaurarEjercicio,
   totalCambios,
 } from '../motor/edicion'
-import { entradaMotor, ErrorPlan, generarPlan, regenerarPlan } from '../motor/generar'
+import { entradaMotor, ErrorPlan, generarPlan, lesionesDe, regenerarPlan } from '../motor/generar'
 import { adherencia, guardarRegistro, registrosDePlan, siguienteSemana, textoDolor } from '../motor/progresion'
 import { alternativasElegibles } from '../motor/seleccion'
 import { textoParaIA } from '../motor/textoIA'
 import { AgregarEjercicio } from './AgregarEjercicio'
 import { prepararAviso } from './aviso'
 import { RegistroForm } from './RegistroForm'
+import { SeguimientoLesiones } from './SeguimientoLesiones'
 import { Temporizador } from './Temporizador'
 
 interface Props {
@@ -121,9 +121,11 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
   const adh = adherencia(plan, regs)
 
   function guardar(r: RegistroSesion) {
-    onCambio(guardarRegistro(datos, r))
+    const nuevos = guardarRegistro(datos, r)
+    onCambio(nuevos)
     setRegistrando(null)
-    const zonas = [...new Set(r.ejercicios.map((e) => e.dolor).filter(Boolean))]
+    const guardado = nuevos.registros.at(-1)!
+    const zonas = [...new Set(guardado.ejercicios.map((e) => e.dolor).filter(Boolean))]
     setMensaje({ tipo: 'ok', texto: zonas.length ? zonas.map((z) => textoDolor(z!)).join(' ') : 'Sesión registrada.' })
   }
 
@@ -131,8 +133,8 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
     const pct = Math.round(adh * 100)
     if (!confirm(`Registraste el ${pct} % de las sesiones. ¿Cerrar la semana y generar la siguiente?`)) return
     intentar(() => {
-      const { plan: nuevo } = siguienteSemana(datos)
-      onCambio({ ...datos, planes: [...datos.planes.slice(0, -1), { ...plan!, cerrada: true }, nuevo] })
+      const { plan: nuevo, lesiones } = siguienteSemana(datos)
+      onCambio({ ...datos, salud: { ...datos.salud, lesiones }, planes: [...datos.planes.slice(0, -1), { ...plan!, cerrada: true }, nuevo] })
       setMensaje({ tipo: 'ok', texto: `Semana ${nuevo.numeroSemana} generada.` })
       window.scrollTo({ top: 0 })
     })
@@ -174,6 +176,7 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
 
   return (
     <>
+      <SeguimientoLesiones datos={datos} onCambio={onCambio} />
       <section className="tarjeta">
         <h2>
           Semana {plan.numeroSemana} · {fechaCorta(plan.semanaInicio)}
@@ -428,11 +431,12 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
   const seg = segundosDescanso(ep.descanso)
   const video = datos.videos[e.id] ?? e.video
   let alternativas: ReturnType<typeof alternativasElegibles> = []
-  try {
+  const readapt = !!ep.readaptacion
+  if (!readapt) try {
     const { perfil, kit } = entradaMotor(datos)
     alternativas = alternativasElegibles(
       e.id,
-      { kit, nivel: perfil.nivel, lesiones: normalizarLesiones(datos.salud.lesiones) },
+      { kit, nivel: perfil.nivel, lesiones: lesionesDe(datos) },
       new Set(sesion.ejercicios.map((x) => x.ejercicioId)),
     )
   } catch {
@@ -476,7 +480,7 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
             <strong>Para la bici:</strong> {e.utilidadMtb}
           </p>
           <p className="tenue">
-            {ep.bloque === 'circuito' ? 'Circuito' : ETIQUETAS.bloques[ep.bloque]}{' '}
+            {ep.bloque === 'circuito' ? 'Circuito' : ep.bloque === 'readaptacion' ? 'Readaptación' : ETIQUETAS.bloques[ep.bloque]}{' '}
             · Equipo: {e.equipoReq.length ? e.equipoReq.map((g) => g.map((p) => CATALOGO[p]?.nombre ?? p).join(' o ')).join(' + ') : 'ninguno'}
             {e.carga?.opcional ? ` · Carga opcional: ${e.carga.piezas.map((p) => CATALOGO[p]?.nombre ?? p).join(' o ')}` : ''}
           </p>
@@ -530,12 +534,12 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
               ⏱ Descanso {formatoReloj(seg)}
             </button>
           )}
-          {editando && !agregado && (
+          {editando && !agregado && !readapt && (
             <button type="button" aria-pressed={fijado} onClick={() => onFijar(ep.espacio, e.nombre)}>
               {fijado ? 'Soltar' : '📌 Fijar'}
             </button>
           )}
-          {editando && (
+          {editando && !readapt && (
             <button type="button" className="peligro" onClick={() => onQuitar(ep.espacio, e.nombre)}>
               Quitar
             </button>

@@ -12,6 +12,7 @@ import {
 import { ejercicio } from '../motor/biblioteca'
 import { textoDosis, textoRpe } from '../motor/dosis'
 import { fechaDeDia, iso } from '../motor/fechas'
+import { colorDurante, ESCALA_DOLOR, zonaSemaforo } from '../motor/lesiones'
 
 interface Props {
   plan: PlanSemanal
@@ -26,7 +27,16 @@ interface Fila {
   carga: string
   rpe: number
   dolor: Zona | ''
+  /** Reglas v3 §1.7: dolor 0–10 (en la zona del semáforo o en la zona marcada). */
+  dolorValor: string
+  paro: boolean
 }
+
+const TEXTO_COLOR = {
+  verde: null,
+  amarillo: 'Baja la carga o el rango en la próxima serie.',
+  rojo: 'Para este ejercicio por hoy.',
+} as const
 
 const UNIDAD_CORTA = {
   reps: 'reps',
@@ -54,7 +64,9 @@ export function RegistroForm({ plan, sesion, existente, onGuardar, onCancelar }:
         valores: Array.from({ length: ep.series }, (_, i) => String(r ? (r.valores[i] ?? '') : valorBase)),
         carga: String(r?.cargaKg ?? ep.cargaKg ?? ''),
         rpe: r?.rpe ?? ep.rpeMax,
-        dolor: r?.dolor ?? '',
+        dolor: r?.dolorZona ?? r?.dolor ?? '',
+        dolorValor: String(r?.dolorValor ?? (zonaSemaforo(ep) ? 0 : 4)),
+        paro: r?.paroPorDolor ?? false,
       }
     }),
   )
@@ -66,13 +78,18 @@ export function RegistroForm({ plan, sesion, existente, onGuardar, onCancelar }:
     const ejercicios: EjercicioRegistrado[] = sesion.ejercicios.map((ep, i) => {
       const f = filas[i]
       const valores = f.valores.filter((v) => v.trim() !== '').map(Number)
+      const zs = zonaSemaforo(ep)
+      const zona = zs ?? (f.dolor || undefined)
+      const valor = Math.min(10, Math.max(0, Math.round(Number(f.dolorValor) || 0)))
       return {
         ejercicioId: ep.ejercicioId,
         espacio: ep.espacio,
         valores,
         cargaKg: f.carga.trim() === '' ? undefined : Number(f.carga),
         rpe: valores.length ? f.rpe : undefined,
-        dolor: f.dolor || null,
+        dolor: null,
+        ...(zona && (valores.length || f.paro) ? { dolorZona: zona, dolorValor: valor } : {}),
+        ...(zona && f.paro ? { paroPorDolor: true } : {}),
       }
     })
     onGuardar({
@@ -134,18 +151,46 @@ export function RegistroForm({ plan, sesion, existente, onGuardar, onCancelar }:
                   ))}
                 </select>
               </label>
-              <label>
-                Dolor
-                <select value={f.dolor} onChange={(x) => cambiar(i, { dolor: x.target.value as Zona | '' })}>
-                  <option value="">Sin dolor</option>
-                  {ZONAS.map((z) => (
-                    <option key={z} value={z}>
-                      Dolor en {NOMBRE_ZONA[z]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {!zonaSemaforo(ep) && (
+                <label>
+                  Dolor
+                  <select value={f.dolor} onChange={(x) => cambiar(i, { dolor: x.target.value as Zona | '' })}>
+                    <option value="">Sin dolor</option>
+                    {ZONAS.map((z) => (
+                      <option key={z} value={z}>
+                        Dolor en {NOMBRE_ZONA[z]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {(zonaSemaforo(ep) || f.dolor) && (
+                <label>
+                  Dolor en {NOMBRE_ZONA[(zonaSemaforo(ep) ?? f.dolor) as Zona]} (0–10)
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    max="10"
+                    value={f.dolorValor}
+                    onChange={(x) => cambiar(i, { dolorValor: x.target.value })}
+                  />
+                </label>
+              )}
             </div>
+            {(zonaSemaforo(ep) || f.dolor) && (
+              <>
+                <label className="opcion">
+                  <input type="checkbox" checked={f.paro} onChange={(x) => cambiar(i, { paro: x.target.checked })} />
+                  Tuve que parar por dolor
+                </label>
+                {(() => {
+                  const t = TEXTO_COLOR[colorDurante(Number(f.dolorValor) || 0, f.paro)]
+                  return t ? <p className="aviso">{t}</p> : null
+                })()}
+                {!zonaSemaforo(ep) && <p className="tenue">{ESCALA_DOLOR}</p>}
+              </>
+            )}
           </fieldset>
         )
       })}

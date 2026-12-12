@@ -6,9 +6,11 @@ import {
   NOMBRE_LUGAR,
   NOMBRE_NIVEL,
   NOMBRE_ZONA,
+  NOMBRE_TIPO_LESION,
   type DatosApp,
   type PlanSemanal,
 } from '../domain/types'
+import { gradoDe, NOMBRE_GRADO } from './lesiones'
 import { ejercicio } from './biblioteca'
 import { textoDosis, textoRpe } from './dosis'
 import { CATALOGO, kitDe } from './equipo'
@@ -65,7 +67,7 @@ export function textoParaIA(datos: DatosApp, plan: PlanSemanal): string {
   }
   const les = datos.salud.lesiones
   l.push(
-    `- Lesiones: ${les.length ? les.map((x) => `${NOMBRE_ZONA[x.zona]} (${x.estado}${x.descripcion ? `: ${x.descripcion}` : ''})`).join('; ') : 'ninguna'}`,
+    `- Lesiones: ${les.length ? les.map((x) => `${NOMBRE_ZONA[x.zona]} (${x.estado}${x.tipo ? `, ${NOMBRE_TIPO_LESION[x.tipo]}, dolor ${x.dolorReposo ?? '?'}/${x.dolorMovimiento ?? '?'} quieto/al moverse, grado ${NOMBRE_GRADO[gradoDe(x, plan.semanaInicio)]}` : ''}${x.descripcion ? `: ${x.descripcion}` : ''})`).join('; ') : 'ninguna'}`,
   )
   if (datos.salud.notas) l.push(`- Notas de salud: ${datos.salud.notas}`)
   l.push('')

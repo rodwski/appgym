@@ -204,8 +204,7 @@ export function reiniciarSemana(datos: DatosApp, op: OpcionesReinicio = {}): Dat
     registros: datos.registros.filter((r) => r.planId !== plan.id),
     personalizacion: op.borrarCambios ? personalizacionVacia() : pers(datos),
   }
-  const nuevo = historial.length
-    ? siguienteSemana(base, op.ahora, plan.semanaInicio).plan
-    : generarPlan(base, { semanaInicio: plan.semanaInicio, ahora: op.ahora })
-  return { ...base, planes: [...historial, nuevo] }
+  if (!historial.length) return { ...base, planes: [generarPlan(base, { semanaInicio: plan.semanaInicio, ahora: op.ahora })] }
+  const r = siguienteSemana(base, op.ahora, plan.semanaInicio)
+  return { ...base, salud: { ...base.salud, lesiones: r.lesiones }, planes: [...historial, r.plan] }
 }

@@ -1,21 +1,12 @@
 import datosEjercicios from '../data/ejercicios.json'
 import datosPlantillas from '../data/plantillas.json'
-import type { BloqueEspacio, CodigoPlantilla, Nivel, Zona } from '../domain/types'
+import type { BloqueEspacio, CodigoPlantilla, Nivel, TipoLesion, Zona } from '../domain/types'
+
+export type { TipoLesion }
 
 export type FocoEjercicio = 'fuerza' | 'potencia' | 'resistencia' | 'movilidad' | 'tecnica' | 'prevencion'
-export type BloqueEjercicio = Exclude<BloqueEspacio, 'circuito'>
+export type BloqueEjercicio = Exclude<BloqueEspacio, 'circuito' | 'readaptacion'>
 export type TipoDosis = 'reps' | 'reps_lado' | 'segundos' | 'segundos_lado' | 'metros' | 'intervalos'
-
-export type TipoLesion =
-  | 'tendinopatia'
-  | 'esguince'
-  | 'desgarro'
-  | 'contusion'
-  | 'postoperatorio'
-  | 'fractura'
-  | 'luxacion'
-  | 'dolor_inespecifico'
-  | 'otro'
 
 /** Reglas v3 §1.6: ejercicio de readaptación (solo bloque de readaptación o agregado a mano). */
 export interface Readaptacion {

@@ -2,6 +2,7 @@ import { aplicarCargasTest, ultimoAplicado } from './testCondicion'
 import {
   NOMBRE_ZONA,
   type AjustesPlan,
+  type ColorDolor,
   type Equipo,
   type Completada,
   type Nivel,
@@ -9,15 +10,19 @@ import {
   type DatosApp,
   type EjercicioPlan,
   type EjercicioRegistrado,
+  type Lesion,
   type PlanSemanal,
   type RegistroSesion,
   type TipoSemana,
   type Zona,
 } from '../domain/types'
 import { ejercicio, type Ejercicio } from './biblioteca'
-import { esElegible, normalizarLesiones, ORDEN_NIVEL, zonasConPrecaucion } from './elegibilidad'
+import { esElegible, ORDEN_NIVEL, zonasConLimites, zonasConPrecaucion } from './elegibilidad'
+import { categoriaExperiencia } from './experiencia'
+import { colorDiaSiguiente, colorEjercicio, colorSemana, registrarRojo, zonaSemaforo } from './lesiones'
+import { cargaPrimeraSemanaG1, cerrarSemanaLesiones, objetivoReadaptacion, tieneLimitesG1 } from './readaptacion'
 import { infoCarga, redondearAbajoKit, redondearArribaKit, topeCarga, tuPieza, type InfoCarga } from './equipo'
-import { diasEntre, lunesDe, sumarDias } from './fechas'
+import { diasEntre, iso, lunesDe, sumarDias } from './fechas'
 import { cambiosDeSesion, claveEspacio, claveSesion, entradaMotor, generarPlan } from './generar'
 
 // ───────────────────────── §8.2 / §8.3 / §8.4 por ejercicio ─────────────────────────
@@ -36,6 +41,8 @@ export interface EstadoProgresion {
   tope?: EjercicioPlan['tope']
   tempo?: string
   resultado: Resultado
+  /** Reglas v3 §1.7. */
+  semanasAmarillo?: number
 }
 
 /** Reglas v2 §9: números de cada ritmo de progresión (normal = v1). */
@@ -114,6 +121,8 @@ export interface OpcionesProgresion {
   ritmo?: Ritmo
   /** Pieza y pesos del kit para el incremento y el tope (reglas v2 §1.4). Sin dato: incrementos v1 y sin tope. */
   info?: InfoCarga | null
+  /** Reglas v3 §2.7: semana de calibración, un fallo baja 10 % enseguida. */
+  calibracion?: boolean
 }
 
 /** Aplica §8.2–§8.4 a un ejercicio a partir de lo registrado. */
@@ -245,7 +254,11 @@ export function progresar(
         resultado: 'no_progresa',
       }
       r.semanasListo = 0
-      if (semanasFallo >= 2 && base.cargaKg) {
+      if (op.calibracion && base.cargaKg) {
+        r.cargaKg = kg(Math.max(0, redondearAbajoKit(base.cargaKg * 0.9, info, inc)))
+        r.semanasFallo = 0
+        r.nota = `Parece que empezamos alto: baja a ${r.cargaKg} kg.`
+      } else if (semanasFallo >= 2 && base.cargaKg) {
         r.cargaKg = kg(Math.max(0, redondearAbajoKit(base.cargaKg * 0.9, info, inc)))
         r.semanasFallo = 0
         r.tope = undefined
@@ -386,6 +399,8 @@ export interface ResumenSemana {
   plan: PlanSemanal
   adherencia: number
   motivos: string[]
+  /** Reglas v3 §1.6.5 y §1.7: lesiones con la semana cerrada (fases, semanas verdes, grado forzado). */
+  lesiones: Lesion[]
 }
 
 /**
@@ -400,8 +415,10 @@ export function siguienteSemana(
 ): ResumenSemana {
   const prev = datos.planes.at(-1)
   if (!prev) throw new Error('No hay un plan anterior.')
-  const { perfil, foco, kit, ajustes } = entradaMotor(datos)
   const regs = registrosDePlan(datos, prev)
+  // Reglas v3 §1.6.5 y §1.7: cerrar la semana para las lesiones antes de armar la siguiente.
+  const lesionesCerradas = cerrarSemanaLesiones(datos.salud.lesiones, prev, regs, iso(ahora))
+  datos = { ...datos, salud: { ...datos.salud, lesiones: lesionesCerradas } }
   const adh = adherencia(prev, regs)
   const motivos: string[] = []
 
@@ -409,6 +426,7 @@ export function siguienteSemana(
   const hoy = lunesDe(ahora)
   if (hoy > semanaInicio) semanaInicio = hoy
   if (semanaForzada) semanaInicio = semanaForzada
+  const { perfil, foco, kit, ajustes, lesiones } = entradaMotor(datos, semanaInicio)
 
   // §1.4 ejercicios con dolor la semana pasada
   const excluidos = new Set(regs.flatMap((r) => r.ejercicios.filter((e) => e.dolor).map((e) => e.ejercicioId)))
@@ -417,9 +435,14 @@ export function siguienteSemana(
   const difCarrera = foco.fechaCarrera ? diasEntre(semanaInicio, foco.fechaCarrera) : -1
   const sinSubirCarga = difCarrera >= 0 && difCarrera < 14
 
-  const lesiones = normalizarLesiones(datos.salud.lesiones)
   const filtro = { kit, nivel: perfil.nivel, lesiones }
-  const ritmo = ritmoEfectivo(ajustes.ritmo, perfil.edad, lesiones.some((l) => l.estado === 'actual'))
+  let ritmo = ritmoEfectivo(ajustes.ritmo, perfil.edad, lesiones.some((l) => l.estado === 'actual'))
+  // Reglas v3 §2.4: quien retoma sube como máximo con ritmo normal en las semanas 1–2.
+  if (ritmo === 'agresivo' && prev.numeroSemana <= 2 && categoriaExperiencia(perfil.experiencia, perfil.edad) === 'retoma') ritmo = 'normal'
+  // Reglas v3 §1.4: los ejercicios con límites solo progresan con las 2 últimas semanas verdes.
+  const antePrev = datos.planes.at(-2)
+  const dosVerdes = (z: Zona) =>
+    colorSemana(prev, regs, z) === 'verde' && !!antePrev && colorSemana(antePrev, registrosDePlan(datos, antePrev), z) === 'verde'
 
   // Evaluar la progresión de cada ejercicio de la semana pasada.
   const estados = new Map<EjercicioPlan, EstadoProgresion>()
@@ -429,8 +452,28 @@ export function siguienteSemana(
       const e = ejercicio(ep.ejercicioId)
       const r = reg?.ejercicios.find((x) => x.ejercicioId === ep.ejercicioId && x.espacio === ep.espacio)
       const conPrecaucion = zonasConPrecaucion(e, filtro).length > 0
-      const op = { conPrecaucion, sinSubirCarga, ritmo, info: ep.cargable ? infoCarga(e, kit) : null }
-      estados.set(ep, progresar(ep, prev.tipo === 'descarga' ? undefined : r, e, op))
+      const g1 = tieneLimitesG1(ep) && zonasConLimites(e, filtro).length > 0
+      const op: OpcionesProgresion = {
+        conPrecaucion,
+        sinSubirCarga,
+        ritmo: g1 ? 'conservador' : ritmo,
+        info: ep.cargable ? infoCarga(e, kit) : null,
+        calibracion: (ep.calibracion ?? 0) > 0,
+      }
+      const regEj = prev.tipo === 'descarga' ? undefined : r
+      let est = progresar(ep, regEj, e, op)
+      // Reglas v3 §1.7: con dolor amarillo no sube; dos amarillos seguidos → −20 %.
+      const color = r ? colorEjercicio(r) : null
+      const sinSubir = (color === 'amarillo' || color === 'rojo') || (g1 && !ep.limites!.every((l) => l.grado !== 'G1' || dosVerdes(l.zona)))
+      if (sinSubir && est.resultado === 'sube') est = { ...est, objetivo: ep.objetivo, cargaKg: regEj?.cargaKg ?? ep.cargaKg, resultado: 'mantiene', nota: undefined }
+      if (zonaSemaforo(ep)) {
+        const amarillos = color === 'amarillo' ? (ep.semanasAmarillo ?? 0) + 1 : 0
+        est = { ...est, semanasAmarillo: amarillos }
+        if (amarillos >= 2 && est.cargaKg) {
+          est = { ...est, cargaKg: kg(redondearAbajoKit(est.cargaKg * 0.8, op.info ?? null, op.info && !op.info.lista ? op.info.paso : incrementoCarga(e))), semanasAmarillo: 0, nota: 'Dolor amarillo dos veces seguidas: bajamos 20 % la carga.' }
+        }
+      }
+      estados.set(ep, est)
     }
   }
 
@@ -521,6 +564,8 @@ export function siguienteSemana(
     rotarAccesorios,
     evitar,
     ahora,
+    primerPlan: false,
+    cargasPrevias: cargasPreviasDe(datos),
   })
 
   // Trasladar el estado de cada ejercicio.
@@ -587,7 +632,39 @@ export function siguienteSemana(
       if (est.semanasListo) ep.semanasListo = est.semanasListo
       if (est.tope) ep.tope = est.tope
       if (est.tempo) ep.tempo = est.tempo
+      if (est.semanasAmarillo) ep.semanasAmarillo = est.semanasAmarillo
+      if ((ant.ep.calibracion ?? 0) > 1) ep.calibracion = ant.ep.calibracion! - 1
+      else delete ep.calibracion
+      // Reglas v3 §1.4: primera semana con límites de G1 → 80 % de la carga que traía.
+      if (tieneLimitesG1(ep) && !tieneLimitesG1(ant.ep)) cargaPrimeraSemanaG1(ep, ejercicio(ep.ejercicioId), est.cargaKg, kit)
+      else if (tieneLimitesG1(ep)) ep.tempo = '3-0-1'
+      // Reglas v3 §1.6.3: la readaptación sube solo con semana verde en su zona (y si sigue en la misma fase).
+      if (ep.readaptacion && ant.ep.readaptacion?.fase === ep.readaptacion.fase) {
+        ep.objetivo = objetivoReadaptacion(ant.ep, colorSemana(prev, regs, ep.readaptacion.zona) === 'verde')
+        ep.nota = undefined
+      } else if (ep.readaptacion) {
+        ep.nota = undefined
+      }
     }
+  }
+
+  // Reglas v3 §1.7: un ejercicio que salió por dolor rojo vuelve con −20 %.
+  for (const s of plan.sesiones)
+    for (const ep of s.ejercicios) {
+      if (!ep.cargable || buscarAnterior(prev, s.dia, s.plantilla, ep)) continue
+      const ultimo = ultimoRegistroDe(datos, ep.ejercicioId)
+      if (ultimo && ultimo.cargaKg && colorEjercicio(ultimo) === 'rojo') {
+        const e = ejercicio(ep.ejercicioId)
+        const info = infoCarga(e, kit)
+        ep.cargaKg = kg(redondearAbajoKit(ultimo.cargaKg * 0.8, info, info && !info.lista ? info.paso : incrementoCarga(e)))
+        ep.nota = `Vuelve después del dolor: ${ep.cargaKg} kg (20 % menos).`
+      }
+    }
+
+  // Reglas v3 §2.7: si fallan la mitad o más de los principales en la semana 1 de calibración.
+  const calibrados = prev.sesiones.flatMap((s) => s.ejercicios.filter((e) => e.bloque === 'principal' && e.calibracion === 2))
+  if (calibrados.length && calibrados.filter((e) => estados.get(e)?.nota?.startsWith('Parece que empezamos alto')).length / calibrados.length >= 0.5) {
+    motivos.push('Parece que empezamos alto: bajamos 10 % las cargas.')
   }
 
   // Reglas v2 §11: un test aplicado después de la semana pasada recalibra las cargas que mide.
@@ -605,7 +682,26 @@ export function siguienteSemana(
     )
   }
   plan.avisos.unshift(...motivos)
-  return { plan, adherencia: adh, motivos }
+  return { plan, adherencia: adh, motivos, lesiones: lesionesCerradas }
+}
+
+/** Último registro de un ejercicio en el historial. */
+function ultimoRegistroDe(datos: DatosApp, id: string): EjercicioRegistrado | undefined {
+  const regs = [...datos.registros].sort((a, b) => a.fecha.localeCompare(b.fecha))
+  for (let k = regs.length - 1; k >= 0; k--) {
+    const x = regs[k].ejercicios.find((e) => e.ejercicioId === id && e.valores.length)
+    if (x) return x
+  }
+  return undefined
+}
+
+/** Última carga conocida de cada ejercicio (para el 80 % de la primera semana con límites, §1.4). */
+export function cargasPreviasDe(datos: DatosApp): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const p of datos.planes) for (const s of p.sesiones) for (const e of s.ejercicios) if (e.cargaKg) out.set(e.ejercicioId, e.cargaKg)
+  const regs = [...datos.registros].sort((a, b) => a.fecha.localeCompare(b.fecha))
+  for (const r of regs) for (const e of r.ejercicios) if (e.cargaKg) out.set(e.ejercicioId, e.cargaKg)
+  return out
 }
 
 // ───────────────────────── Registro ─────────────────────────
@@ -614,30 +710,111 @@ export const textoDolor = (zona: Zona) =>
   `Registramos molestia en ${NOMBRE_ZONA[zona]}. La semana que viene sacamos los ejercicios que la cargan. Si el dolor sigue, consulta a un profesional de la salud.`
 
 /**
- * Guarda el registro de una sesión (reemplaza uno anterior de la misma sesión) y, si hubo dolor,
- * marca la zona como lesión actual hasta que el piloto la quite en su perfil (§1.4).
+ * Guarda el registro de una sesión (reemplaza uno anterior de la misma sesión) y aplica el dolor (v1 §1.4 y reglas v3 §1.5, §1.7):
+ * - Zona con lesión actual: manda el semáforo. Rojo (≥ 6 o paró) → el ejercicio sale la semana siguiente y el grado sube.
+ * - Zona sin lesión: dolor ≥ 4 → se crea una lesión sin calificar y el ejercicio sale la semana siguiente; 1–3 solo se anota.
+ * - Registro viejo (zona sin valor): como antes, la zona pasa a lesión actual.
  */
 export function guardarRegistro(datos: DatosApp, reg: RegistroSesion): DatosApp {
   const registros = datos.registros.filter((r) => !(r.planId === reg.planId && r.sesionId === reg.sesionId))
-  registros.push(reg)
   const lesiones = [...datos.salud.lesiones]
-  for (const e of reg.ejercicios) {
-    if (!e.dolor) continue
-    const existente = lesiones.findIndex((l) => l.zona === e.dolor)
-    if (existente >= 0) {
-      if (lesiones[existente].estado !== 'actual') lesiones[existente] = { ...lesiones[existente], estado: 'actual' }
-    } else {
-      lesiones.push({
-        id: `dolor-${e.dolor}-${reg.fecha}`,
-        zona: e.dolor,
-        estado: 'actual',
-        lado: 'no_aplica',
-        descripcion: `Dolor registrado el ${reg.fecha}`,
-        porDolorRegistrado: true,
-      })
+  const rojas = new Set<Zona>()
+  const ejercicios = reg.ejercicios.map((e) => {
+    const zona = e.dolorZona ?? (e.dolorValor !== undefined ? undefined : e.dolor ?? undefined)
+    if (!zona) return { ...e, dolor: null }
+    const idx = lesiones.findIndex((l) => l.zona === zona && l.estado === 'actual')
+    const conLesion = idx >= 0 || lesiones.some((l) => l.zona === zona && l.tipo)
+    if (e.dolorValor === undefined && !e.paroPorDolor) {
+      marcarActual(lesiones, zona, reg.fecha)
+      return { ...e, dolor: zona }
     }
-  }
+    const color = colorEjercicio(e)
+    if (conLesion) {
+      if (color !== 'rojo') return { ...e, dolor: null }
+      rojas.add(zona)
+      return { ...e, dolor: zona }
+    }
+    if ((e.dolorValor ?? 0) >= 4 || e.paroPorDolor) {
+      marcarActual(lesiones, zona, reg.fecha)
+      return { ...e, dolor: zona }
+    }
+    return { ...e, dolor: null }
+  })
+  for (const z of rojas) aplicarRojo(lesiones, z, reg.fecha)
+  const nuevo = { ...reg, ejercicios }
+  registros.push(nuevo)
   return { ...datos, registros, salud: { ...datos.salud, lesiones } }
+}
+
+/** La zona pasa a lesión actual (o se crea sin calificar, `porDolorRegistrado`). */
+function marcarActual(lesiones: Lesion[], zona: Zona, fecha: string) {
+  const existente = lesiones.findIndex((l) => l.zona === zona)
+  if (existente >= 0) {
+    if (lesiones[existente].estado !== 'actual') lesiones[existente] = { ...lesiones[existente], estado: 'actual' }
+  } else {
+    lesiones.push({
+      id: `dolor-${zona}-${fecha}`,
+      zona,
+      estado: 'actual',
+      lado: 'no_aplica',
+      descripcion: `Dolor registrado el ${fecha}`,
+      porDolorRegistrado: true,
+    })
+  }
+}
+
+/** Sesión roja en la zona (§1.7): sube el grado; una lesión «pasada» calificada vuelve a «actual». */
+function aplicarRojo(lesiones: Lesion[], zona: Zona, fecha: string) {
+  const i = lesiones.findIndex((l) => l.zona === zona && l.estado === 'actual')
+  const j = i >= 0 ? i : lesiones.findIndex((l) => l.zona === zona)
+  if (j < 0) return
+  const l = lesiones[j]
+  lesiones[j] = l.tipo ? registrarRojo({ ...l, estado: 'actual' }, fecha) : { ...l, estado: 'actual' }
+}
+
+/**
+ * Reglas v3 §1.7: control del día siguiente. Guarda la respuesta en el registro de la sesión y,
+ * si es rojo, sube el grado de la lesión.
+ */
+export function registrarControlDolor(
+  datos: DatosApp,
+  registroId: string,
+  zona: Zona,
+  valor: number,
+  reposo: number,
+  fecha: string,
+): { datos: DatosApp; color: ColorDolor } {
+  const lesion = datos.salud.lesiones.find((l) => l.zona === zona && l.estado === 'actual') ?? datos.salud.lesiones.find((l) => l.zona === zona)
+  const base = lesion?.evaluaciones?.at(-1)?.movimiento ?? lesion?.dolorMovimiento ?? 0
+  const color = colorDiaSiguiente(valor, base, reposo)
+  const registros = datos.registros.map((r) =>
+    r.id !== registroId
+      ? r
+      : { ...r, controlDolor: [...(r.controlDolor ?? []).filter((c) => c.zona !== zona), { zona, valor, fecha, color }] },
+  )
+  const lesiones = [...datos.salud.lesiones]
+  const reg = datos.registros.find((r) => r.id === registroId)
+  if (color === 'rojo' && reg) aplicarRojo(lesiones, zona, reg.fecha)
+  return { datos: { ...datos, registros, salud: { ...datos.salud, lesiones } }, color }
+}
+
+/** Controles del día siguiente pendientes: sesiones registradas antes de hoy con ejercicios de una zona con semáforo. */
+export function controlesPendientes(datos: DatosApp, hoy: string): { registroId: string; zona: Zona; fecha: string }[] {
+  const plan = datos.planes.at(-1)
+  if (!plan) return []
+  const out: { registroId: string; zona: Zona; fecha: string }[] = []
+  for (const r of registrosDePlan(datos, plan)) {
+    if (r.fecha >= hoy) continue
+    const s = plan.sesiones.find((x) => x.id === r.sesionId)
+    const zonas = new Set<Zona>()
+    for (const e of r.ejercicios) {
+      const ep = s?.ejercicios.find((x) => x.espacio === e.espacio && x.ejercicioId === e.ejercicioId)
+      const z = ep && zonaSemaforo(ep)
+      if (z && e.valores.length && datos.salud.lesiones.some((l) => l.zona === z && l.tipo)) zonas.add(z)
+    }
+    for (const z of zonas) if (!r.controlDolor?.some((c) => c.zona === z)) out.push({ registroId: r.id, zona: z, fecha: r.fecha })
+  }
+  return out
 }
 
 /** Última carga registrada o sugerida de un ejercicio en el historial. */

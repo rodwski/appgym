@@ -13,6 +13,7 @@ export const COMPAT: Record<BloqueEspacio, ReadonlySet<string>> = {
   tecnica: new Set(['tecnica', 'activacion']),
   acondicionamiento: new Set(['acondicionamiento', 'principal']),
   circuito: new Set(['principal', 'accesorio', 'core', 'acondicionamiento']),
+  readaptacion: new Set(['activacion']),
 }
 
 export const esBloqueFijo = (b: BloqueEspacio) => b === 'principal' || b === 'accesorio'
