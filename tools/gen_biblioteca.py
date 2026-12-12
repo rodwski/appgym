@@ -1,20 +1,153 @@
 #!/usr/bin/env python3
-"""Genera ejercicios.json (biblioteca APPGYM v1). Fuente de verdad del contenido."""
+"""Genera ejercicios.json (biblioteca APPGYM v2). Fuente de verdad del contenido.
+
+v2 (APP-4): el equipo se expresa con piezas de un catálogo fijo (EQUIPO).
+- `equipoReq`: lista de grupos; hace falta AL MENOS UNA pieza de CADA grupo ([] = sin equipo).
+- `equipo`: las mismas piezas aplanadas (solo para mostrar y compatibilidad con el motor v1).
+- `carga`: de dónde sale la carga externa, cómo se cuenta y el mínimo para que tenga sentido (o null).
+- `ambientes`: ya no se escribe a mano; se deriva de los atajos (ATAJOS). Sirve al motor v1.
+"""
 import json, urllib.parse
 
+# ───────────────────────── CATÁLOGO DE EQUIPO ─────────────────────────
+# tipo: "equipo" (se compra o está en el gimnasio) o "entorno" (lo da el lugar).
+# peso: qué dato pide la app para limitar la carga sugerida.
+#   max_por_unidad = un peso máximo por pieza (mancuernas: se asume par y saltos de 2 kg)
+#   lista          = lista de pesos que tienes (repite el peso si tienes dos iguales)
+#   total          = kg totales de discos
+EQUIPO = {
+  # Pesos libres
+  "mancuernas":      {"nombre": "Mancuernas", "tipo": "equipo", "peso": "max_por_unidad", "incrementoKg": 2},
+  "kettlebell":      {"nombre": "Kettlebell (pesa rusa)", "tipo": "equipo", "peso": "lista", "incrementoKg": 4},
+  "barra":           {"nombre": "Barra olímpica (20 kg)", "tipo": "equipo", "peso": None, "pesoBarraKg": 20, "incrementoKg": 2.5},
+  "discos":          {"nombre": "Discos para la barra", "tipo": "equipo", "peso": "total"},
+  "rack":            {"nombre": "Rack o soporte para sentadilla", "tipo": "equipo", "peso": None},
+  "balon_medicinal": {"nombre": "Balón medicinal", "tipo": "equipo", "peso": "lista"},
+  # Accesorios
+  "banco":           {"nombre": "Banco plano firme", "tipo": "equipo", "peso": None},
+  "cajon":           {"nombre": "Cajón de saltos o step firme", "tipo": "equipo", "peso": None},
+  "barra_dominadas": {"nombre": "Barra de dominadas", "tipo": "equipo", "peso": None},
+  "trx":             {"nombre": "TRX, anillas o correas de suspensión", "tipo": "equipo", "peso": None},
+  "banda_elastica":  {"nombre": "Banda elástica larga (con anclaje)", "tipo": "equipo", "peso": None},
+  "mini_banda":      {"nombre": "Mini banda (circular corta)", "tipo": "equipo", "peso": None},
+  "rueda_abdominal": {"nombre": "Rueda abdominal", "tipo": "equipo", "peso": None},
+  "rodillo_espuma":  {"nombre": "Rodillo de espuma", "tipo": "equipo", "peso": None},
+  # Máquinas (gimnasio): la carga no se limita
+  "polea":           {"nombre": "Polea o máquina de cables", "tipo": "equipo", "peso": None},
+  "prensa":          {"nombre": "Prensa de piernas", "tipo": "equipo", "peso": None},
+  "trineo":          {"nombre": "Trineo de empuje", "tipo": "equipo", "peso": None},
+  "remoergometro":   {"nombre": "Remoergómetro (máquina de remo)", "tipo": "equipo", "peso": None},
+  "bici_estatica":   {"nombre": "Bici estática, assault bike o rodillo con tu bici", "tipo": "equipo", "peso": None},
+  # Entorno (no se compra: lo da la casa, la plaza o el monte)
+  "pared":           {"nombre": "Pared, muro o árbol", "tipo": "entorno", "peso": None},
+  "escalon":         {"nombre": "Escalón o cordón de vereda", "tipo": "entorno", "peso": None},
+  "silla_firme":     {"nombre": "Silla firme o sofá", "tipo": "entorno", "peso": None},
+  "mesa_firme":      {"nombre": "Mesa muy firme (para colgarse debajo)", "tipo": "entorno", "peso": None},
+  "barra_baja":      {"nombre": "Barra baja o baranda firme (plaza, Smith, rack)", "tipo": "entorno", "peso": None},
+  "toalla":          {"nombre": "Toalla", "tipo": "entorno", "peso": None},
+  "palo":            {"nombre": "Palo de escoba o similar", "tipo": "entorno", "peso": None},
+  "piso_liso":       {"nombre": "Piso liso (para deslizar)", "tipo": "entorno", "peso": None},
+  "anclaje_talones": {"nombre": "Anclaje para talones (sofá, mueble pesado o máquina)", "tipo": "entorno", "peso": None},
+  "espacio_amplio":  {"nombre": "Espacio libre de 3–4 m para saltar", "tipo": "entorno", "peso": None},
+  "escaleras":       {"nombre": "Escaleras", "tipo": "entorno", "peso": None},
+  "cuesta":          {"nombre": "Cuesta para correr", "tipo": "entorno", "peso": None},
+  "bici":            {"nombre": "Tu bici de montaña", "tipo": "entorno", "peso": None},
+  "espacio_seguro":  {"nombre": "Espacio seguro para practicar en bici (pasto o tierra lisa)", "tipo": "entorno", "peso": None},
+  "conos":           {"nombre": "Conos o botellas", "tipo": "entorno", "peso": None},
+  "pump_track":      {"nombre": "Pump track u ondulaciones", "tipo": "entorno", "peso": None},
+}
+
+# ───────────────────────── ATAJOS (piezas que pre-marca cada ambiente) ─────────────────────────
+ENTORNO_CASA = ["pared", "escalon", "silla_firme", "mesa_firme", "toalla", "palo", "piso_liso", "anclaje_talones", "escaleras"]
+ATAJOS = {
+  "gimnasio": {
+    "piezas": ["mancuernas", "kettlebell", "barra", "discos", "rack", "balon_medicinal", "banco", "cajon", "barra_dominadas",
+               "trx", "banda_elastica", "mini_banda", "rueda_abdominal", "rodillo_espuma", "polea", "prensa", "trineo",
+               "remoergometro", "bici_estatica",
+               "pared", "escalon", "barra_baja", "toalla", "palo", "piso_liso", "anclaje_talones", "espacio_amplio"],
+    "pesos": {"mancuernas": {"pesoMaxKg": 40}, "kettlebell": {"pesosKg": [8, 12, 12, 16, 16, 20, 20, 24, 24, 32]},
+              "discos": {"totalKg": 140}, "balon_medicinal": {"pesosKg": [4, 6, 8]}},
+  },
+  "casa": {
+    "piezas": ["mancuernas", "kettlebell", "banco", "barra_dominadas", "banda_elastica", "mini_banda", "rueda_abdominal",
+               "rodillo_espuma", "bici_estatica"] + ENTORNO_CASA,
+    "pesos": {"mancuernas": {"pesoMaxKg": 20}, "kettlebell": {"pesosKg": [16]}},
+  },
+  "sin_equipo": {"piezas": ENTORNO_CASA + ["espacio_amplio"], "pesos": {}},
+  "exterior": {
+    "piezas": ["pared", "escalon", "banco", "barra_dominadas", "barra_baja", "toalla", "palo", "espacio_amplio", "escaleras",
+               "cuesta", "bici", "espacio_seguro", "conos", "pump_track"],
+    "pesos": {},
+  },
+}
+# Nota: en exterior "banco" es el banco de plaza y "barra_dominadas" la barra de plaza.
+
+# Etiquetas v1 → grupos v2 (se aplica si el ejercicio no trae `req` propio).
+V1_A_GRUPOS = {
+  "ninguno": [],
+  "barra": [["barra"]], "rack": [["rack"]], "discos": [["discos"]], "banco": [["banco"]],
+  "mancuerna_o_kettlebell": [["mancuernas", "kettlebell"]], "kettlebell_o_mancuerna": [["kettlebell", "mancuernas"]],
+  "mancuernas_o_kettlebells": [["mancuernas", "kettlebell"]], "mancuerna": [["mancuernas", "kettlebell"]],
+  "mancuernas": [["mancuernas"]], "mancuerna_liviana": [["mancuernas"]], "kettlebell": [["kettlebell"]],
+  "maquina_prensa": [["prensa"]], "polea": [["polea"]], "trineo": [["trineo"]], "remoergometro": [["remoergometro"]],
+  "bici_estatica_o_rodillo": [["bici_estatica"]], "rueda_abdominal": [["rueda_abdominal"]], "rodillo_espuma": [["rodillo_espuma"]],
+  "balon_medicinal": [["balon_medicinal"]], "barra_dominadas": [["barra_dominadas"]],
+  "silla_o_banco": [["silla_firme", "banco", "cajon"]], "banco_silla_o_sofa": [["banco", "silla_firme", "cajon"]],
+  "cajon_o_banco_firme": [["cajon", "banco"]],
+  "barra_baja_trx_o_mesa_firme": [["barra_baja", "trx", "mesa_firme"]],
+  "banda_mini": [["mini_banda", "banda_elastica"]], "banda": [["banda_elastica", "polea"]], "banda_o_polea": [["banda_elastica", "polea"]],
+  "banda_palo_o_toalla": [["banda_elastica", "palo", "toalla"]],
+  "anclaje_talones": [["anclaje_talones"]], "toalla_piso_liso": [["toalla"], ["piso_liso"]], "toalla": [["toalla"]],
+  "pared": [["pared"]], "escalon": [["escalon"]], "escaleras": [["escaleras"]], "cuesta": [["cuesta"]],
+  "palo_o_escoba": [["palo"]], "landmine_o_rincon": [],
+  "bici": [["bici"]], "espacio_seguro": [["espacio_seguro"]], "conos_o_botellas": [["conos"]],
+  "pump_track_u_ondulaciones": [["pump_track"]],
+}
+
+def satisface(req, piezas):
+    return all(any(p in piezas for p in g) for g in req)
+
+def C(piezas, modo, minKg=0, opcional=False):
+    """Carga externa. modo: par (dos pesas iguales), una (una pesa), barra (barra + discos), maquina (sin tope)."""
+    return {"piezas": piezas, "modo": modo, "minKg": minKg, "opcional": opcional}
+
+PESAS = ["mancuernas", "kettlebell"]
 ALL = ["gimnasio", "casa", "sin_equipo", "exterior"]
 AMB = {"G": "gimnasio", "C": "casa", "S": "sin_equipo", "X": "exterior"}
 
 EX = []
+DIFS = []
 
 def E(id, nombre, descripcion, equipo, amb, patron, focos, nivel, bloque, dosis, cargable,
-      contra, prec, alts, mtb, busqueda, progresaA=None):
+      contra, prec, alts, mtb, busqueda, progresaA=None, req=None, carga=None):
+    if req is None and id in REQ:
+        req = REQ[id]
+    if carga is None:
+        carga = CARGA.get(id)
+    if req is None:
+        req = []
+        for t in equipo:
+            for g in V1_A_GRUPOS[t]:
+                if g not in req: req.append(g)
+    for g in req:
+        for p in g:
+            assert p in EQUIPO, f"{id}: pieza desconocida {p}"
+    derivados = [a for a in ALL if satisface(req, ATAJOS[a]["piezas"])]
+    esperados = [AMB[c] for c in amb]
+    if derivados != esperados:
+        DIFS.append(f"{id}: ambientes v1 {esperados} → derivados {derivados}")
+    plano = []
+    for g in req:
+        for p in g:
+            if p not in plano: plano.append(p)
     EX.append({
         "id": id,
         "nombre": nombre,
         "descripcion": descripcion,
-        "equipo": equipo,
-        "ambientes": [AMB[c] for c in amb],
+        "equipo": plano,
+        "equipoReq": req,
+        "carga": carga,
+        "ambientes": derivados,
         "patron": patron,
         "focos": focos,
         "nivel": nivel,
@@ -29,6 +162,54 @@ def E(id, nombre, descripcion, equipo, amb, patron, focos, nivel, bloque, dosis,
         "video": None,
         "busquedaVideo": "https://www.youtube.com/results?search_query=" + urllib.parse.quote_plus(busqueda),
     })
+
+
+# ───────────────────────── AJUSTES v2 POR EJERCICIO ─────────────────────────
+# Equipo: solo donde los grupos no salen directo de la etiqueta v1.
+REQ = {
+  "salto-largo": [["espacio_amplio"]],
+  "sentadilla-bulgara-mancuernas": [PESAS, ["banco", "silla_firme", "cajon"]],
+  "peso-muerto-rumano-mancuernas": [PESAS],
+  "press-militar-mancuernas": [PESAS],
+  "remo-mancuerna-un-brazo": [PESAS, ["banco", "silla_firme", "cajon"]],
+  "press-banca-mancuernas": [["mancuernas"], ["banco"]],
+  "press-landmine": [["barra"], ["discos"]],
+  "elevacion-talones-unipodal": [["escalon", "cajon"]],
+}
+# Carga externa (null = el ejercicio no usa pesas). minKg: por debajo de eso con esa pieza no tiene sentido.
+CARGA = {
+  "sentadilla-trasera-barra":      C(["barra"], "barra", 20),
+  "sentadilla-goblet":             C(PESAS, "una", 6),
+  "prensa-piernas":                C(["prensa"], "maquina"),
+  "sentadilla-bulgara-mancuernas": C(PESAS, "par", 4),
+  "step-up-cajon":                 C(PESAS, "par", 0, True),
+  "zancada-reversa":               C(PESAS, "par", 0, True),
+  "peso-muerto-rumano-barra":      C(["barra"], "barra", 20),
+  "peso-muerto-rumano-mancuernas": C(PESAS, "par", 6),
+  "peso-muerto-unilateral-kb":     C(PESAS, "una", 6),
+  "hip-thrust-barra":              C(["barra"], "barra", 20),
+  "puente-gluteo-unilateral":      C(PESAS, "una", 0, True),
+  "elevacion-talones-unipodal":    C(PESAS, "una", 0, True),
+  "empuje-trineo":                 C(["trineo"], "maquina"),
+  "swing-kettlebell":              C(["kettlebell"], "una", 8),
+  "dominadas":                     C(PESAS, "una", 0, True),
+  "jalon-polea":                   C(["polea"], "maquina"),
+  "remo-mancuerna-un-brazo":       C(PESAS, "una", 6),
+  "press-banca-mancuernas":        C(["mancuernas"], "par", 4),
+  "press-landmine":                C(["barra"], "barra", 20),
+  "press-militar-mancuernas":      C(PESAS, "par", 4),
+  "paseo-granjero":                C(PESAS, "par", 12),
+  "paseo-maleta":                  C(PESAS, "una", 12),
+  "extension-muneca-mancuerna":    C(["mancuernas"], "una", 1),
+  "pallof-press":                  C(["polea"], "maquina", 0, True),
+  "sentadilla-cosaca":             C(PESAS, "una", 0, True),
+  "posicion-ataque-isometrica":    C(PESAS, "par", 0, True),
+  # nuevos v2
+  "curl-martillo":                 C(PESAS, "par", 4, True),
+  "remo-polea-sentado":            C(["polea"], "maquina"),
+  "get-up-turco":                  C(PESAS, "una", 4),
+  "arrastre-trineo-reversa":       C(["trineo"], "maquina"),
+}
 
 # ───────────────────────── FUERZA TREN INFERIOR ─────────────────────────
 E("sentadilla-trasera-barra", "Sentadilla trasera con barra",
@@ -679,6 +860,111 @@ E("bombeo-pump-track", "Bombeo en pump track u ondulaciones",
   "Generar velocidad con el cuerpo en los descensos y resistencia específica de brazos y piernas.",
   "pump track técnica mtb")
 
+# ───────────────────────── NUEVOS v2 (TRX, kettlebell, banda, polea, trineo) ─────────────────────────
+E("remo-banda", "Remo con banda elástica",
+  "Banda anclada a la altura del pecho, de pie en posición atlética, tirar llevando los codos atrás y juntando los omóplatos; volver lento.",
+  [], "GC", "tiron_horizontal", ["fuerza", "resistencia", "prevencion"], "basico", "accesorio", "reps", False,
+  [], ["hombro"],
+  [("remo-invertido", "equipo", None), ("face-pull-banda", "variedad", None)],
+  "Tirón horizontal con poco equipo: espalda alta resistente para sostener la posición de ataque y no encorvarse al final de una bajada larga.",
+  "remo con banda elástica de pie", req=[["banda_elastica"]])
+
+E("jalon-banda", "Jalón con banda elástica",
+  "Banda anclada arriba (barra o puerta), de rodillas, llevar las manos hacia el pecho bajando los codos sin balancear el torso.",
+  [], "GC", "tiron_vertical", ["fuerza", "resistencia"], "basico", "accesorio", "reps", False,
+  ["hombro"], [],
+  [("remo-invertido", "equipo", None), ("remo-banda", "lesion", "hombro")],
+  "Tirón vertical sin barra ni polea: dorsales que ayudan a tirar de la bici en saltos y a sostener el manubrio en terreno roto.",
+  "jalón al pecho con banda elástica", progresaA="dominadas", req=[["banda_elastica"]])
+
+E("flexion-pica", "Flexión pica (pike push-up)",
+  "En V invertida con la cadera alta, bajar la cabeza hacia el suelo entre las manos doblando los codos y empujar de vuelta.",
+  [], "GCSX", "empuje_vertical", ["fuerza"], "intermedio", "accesorio", "reps", False,
+  ["hombro", "muneca"], ["cuello"],
+  [("flexiones", "nivel", None), ("flexiones", "lesion", "hombro"), ("press-landmine", "lesion", "muneca")],
+  "Empuje por encima de la cabeza sin pesas: hombros fuertes para sostener el cuerpo en caídas y al levantar el frente de la bici.",
+  "pike push up técnica", req=[])
+
+E("curl-martillo", "Curl martillo",
+  "De pie, con agarre neutro (pulgares arriba), flexionar los codos subiendo las pesas o tirando de la banda sin balancear el cuerpo.",
+  [], "GC", "brazos", ["fuerza", "resistencia"], "basico", "accesorio", "reps", True,
+  [], ["muneca"],
+  [("escurrir-toalla", "equipo", None)],
+  "Fortalece el antebrazo y el bíceps en agarre neutro, el mismo del manubrio: ayuda contra el 'arm pump' en descensos largos.",
+  "curl martillo mancuernas técnica", req=[["mancuernas", "kettlebell", "banda_elastica"]])
+
+E("remo-polea-sentado", "Remo sentado en polea",
+  "Sentado con los pies apoyados y la espalda neutra, tirar del agarre hacia el abdomen llevando los codos atrás, sin balancear el torso.",
+  [], "G", "tiron_horizontal", ["fuerza"], "basico", "principal", "reps", True,
+  [], ["hombro"],
+  [("remo-invertido", "equipo", None), ("remo-banda", "equipo", None)],
+  "Tirón horizontal regulable para construir espalda y agarre que mueven la bici debajo tuyo en pumps y manuales.",
+  "remo sentado polea técnica", req=[["polea"]])
+
+E("curl-femoral-trx", "Curl femoral en TRX",
+  "Boca arriba con los talones en las correas, elevar la cadera y llevar los talones hacia los glúteos sin dejar caer la pelvis.",
+  [], "G", "flexion_rodilla", ["fuerza", "prevencion"], "intermedio", "accesorio", "reps", False,
+  [], ["rodilla"],
+  [("curl-femoral-deslizante", "equipo", None), ("puente-gluteo-unilateral", "equipo", None)],
+  "Isquiotibiales fuertes y estables que protegen la rodilla en aterrizajes y equilibran el dominio de cuádriceps del ciclista.",
+  "curl femoral TRX", progresaA="nordic-curl", req=[["trx"]])
+
+E("caida-trx", "Caída frontal en TRX (fallout)",
+  "De pie con las manos en las correas, inclinarse hacia adelante extendiendo los brazos sin hundir la zona lumbar y volver con el abdomen.",
+  [], "G", "core_antiextension", ["fuerza", "resistencia"], "intermedio", "core", "reps", False,
+  ["lumbar"], ["hombro"],
+  [("plancha-frontal", "equipo", None), ("dead-bug", "lesion", "lumbar")],
+  "Core firme con los brazos extendidos, como al sostener la bici en una bajada empinada con el peso atrás.",
+  "TRX fallout core", req=[["trx"]])
+
+E("get-up-turco", "Levantamiento turco (Turkish get-up)",
+  "Acostado con la pesa arriba en un brazo extendido, levantarse paso a paso hasta quedar de pie sin dejar de mirar la pesa; volver en orden inverso.",
+  [], "GC", "core_lateral", ["prevencion", "tecnica", "fuerza"], "avanzado", "core", "reps_lado", True,
+  ["hombro", "muneca"], ["lumbar", "rodilla"],
+  [("plancha-lateral", "equipo", None), ("dead-bug", "lesion", "hombro"), ("dead-bug", "lesion", "muneca")],
+  "Estabilidad de hombro y tronco en todas las posiciones; entrena a levantarse con control, como después de una caída.",
+  "turkish get up técnica", req=[PESAS])
+
+E("arrastre-trineo-reversa", "Arrastre de trineo hacia atrás",
+  "Con un arnés o agarrado de las manijas, caminar hacia atrás con pasos cortos arrastrando el trineo, rodillas flexionadas y torso erguido.",
+  [], "G", "locomocion", ["resistencia", "prevencion", "fuerza"], "basico", "acondicionamiento", "metros", True,
+  [], [],
+  [("subida-escaleras", "equipo", None), ("sentadilla-isometrica-pared", "equipo", None)],
+  "Cuádriceps fuertes sin fase excéntrica ni impacto: amable con la rodilla y deja poco dolor muscular antes de un día en bici.",
+  "arrastre trineo hacia atrás", req=[["trineo"]])
+
+E("pinza-discos", "Pinza de discos",
+  "Sostener dos discos lisos juntos con la punta de los dedos y el pulgar, brazos colgando y hombros abajo, el tiempo indicado.",
+  [], "G", "agarre", ["resistencia", "fuerza"], "basico", "accesorio", "segundos", False,
+  [], ["muneca"],
+  [("escurrir-toalla", "equipo", None)],
+  "Fuerza de dedos y pulgar para frenar con un dedo y no soltar el manubrio cuando la mano está cansada.",
+  "plate pinch grip", req=[["discos"]])
+
+E("flexiones-inclinadas", "Flexiones con manos elevadas",
+  "Manos apoyadas en un banco, mesa firme, silla contra la pared o la pared misma; cuerpo recto, bajar el pecho al borde y empujar. Cuanto más bajo el apoyo, más difícil.",
+  [], "GCSX", "empuje_horizontal", ["fuerza", "resistencia"], "basico", "principal", "reps", False,
+  ["muneca"], ["hombro"],
+  [("press-banca-mancuernas", "lesion", "muneca"), ("flexiones", "variedad", None)],
+  "Versión regulable de la flexión para construir empuje y estabilidad de hombro antes de pasar a flexiones completas.",
+  "flexiones inclinadas manos elevadas", progresaA="flexiones", req=[["banco", "mesa_firme", "silla_firme", "cajon", "pared"]])
+
+E("flexiones-pies-elevados", "Flexiones con pies elevados",
+  "Pies sobre un banco, silla o escalón y manos en el suelo; cuerpo recto, bajar el pecho con control y empujar.",
+  [], "GCSX", "empuje_horizontal", ["fuerza"], "intermedio", "principal", "reps", False,
+  ["muneca"], ["hombro", "lumbar"],
+  [("flexiones", "nivel", None), ("press-banca-mancuernas", "lesion", "muneca")],
+  "Más carga de pecho y hombro sin pesas: empuje fuerte para absorber caídas y sostener el frente en bajadas empinadas.",
+  "flexiones pies elevados técnica", req=[["banco", "silla_firme", "cajon", "escalon"]])
+
+E("empuje-explosivo-pared", "Empuje explosivo contra la pared",
+  "De pie, inclinado hacia una pared con los brazos extendidos; dejarse caer, frenar con las manos y empujar fuerte para volver a quedar parado.",
+  [], "GCSX", "empuje_horizontal", ["potencia", "tecnica"], "basico", "principal", "reps", False,
+  ["muneca"], ["hombro"],
+  [("lanzamiento-balon-medicinal-pecho", "variedad", None), ("sentadilla-salto", "lesion", "muneca")],
+  "Primer paso de la potencia de brazos: frenar y devolver el empuje, como al absorber un golpe en el manubrio y recuperar la posición.",
+  "wall push off explosive", progresaA="flexion-explosiva", req=[["pared"]])
+
 # ───────────────────────── SALIDA ─────────────────────────
 ENUMS = {
     "ambientes": {"gimnasio": "Gimnasio completo", "casa": "Casa con poco equipo", "sin_equipo": "Sin equipo", "exterior": "Exterior"},
@@ -687,12 +973,23 @@ ENUMS = {
     "niveles": {"basico": "Básico", "intermedio": "Intermedio", "avanzado": "Avanzado"},
     "bloques": {"activacion": "Activación", "principal": "Principal", "accesorio": "Accesorio", "core": "Core", "acondicionamiento": "Acondicionamiento", "movilidad": "Movilidad", "tecnica": "Técnica en bici"},
     "tiposDosis": {"reps": "repeticiones", "reps_lado": "repeticiones por lado", "segundos": "segundos", "segundos_lado": "segundos por lado", "metros": "metros", "intervalos": "intervalos (trabajo/pausa)"},
+    "modosCarga": {"par": "dos pesas iguales", "una": "una pesa", "barra": "barra + discos", "maquina": "máquina (sin tope)"},
     "motivosAlternativa": {"equipo": "Requiere menos equipo", "lesion": "Evita la zona indicada", "nivel": "Versión más fácil", "variedad": "Variante equivalente"},
 }
 
+REGION_PATRON = {
+    "superior": ["tiron_vertical", "tiron_horizontal", "empuje_horizontal", "empuje_vertical", "hombro", "cuello", "agarre", "brazos"],
+    "inferior": ["sentadilla", "unilateral_pierna", "bisagra", "extension_cadera", "flexion_rodilla", "tobillo", "aductores", "abduccion_cadera", "salto"],
+    "core": ["core_antiextension", "core_lateral", "core_antirrotacion", "acarreo"],
+    "general": ["movilidad", "equilibrio", "locomocion", "condicionamiento", "tecnica_bici"],
+}
+
 if __name__ == "__main__":
-    out = {"version": "1.0.0", "idioma": "es", "enums": ENUMS, "ejercicios": EX}
+    if DIFS:
+        print("Diferencias de ambientes respecto de v1 (revisar):")
+        for d in DIFS: print(" -", d)
+    out = {"version": "2.0.0", "idioma": "es", "enums": ENUMS, "equipo": EQUIPO, "atajos": ATAJOS,
+           "regionPatron": REGION_PATRON, "ejercicios": EX}
     with open("ejercicios.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
     print(len(EX), "ejercicios")
-

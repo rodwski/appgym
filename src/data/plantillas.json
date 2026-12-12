@@ -440,5 +440,432 @@
       ],
       "focoPreferido": "tecnica"
     }
+  ],
+  "I1": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "abduccion_cadera",
+        "tobillo",
+        "core_antirrotacion"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "movilidad",
+        "bisagra",
+        "equilibrio"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "sentadilla",
+        "unilateral_pierna"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "bisagra",
+        "extension_cadera"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "unilateral_pierna"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "flexion_rodilla",
+        "extension_cadera"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "tobillo",
+        "aductores"
+      ],
+      "focoPreferido": "prevencion",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antiextension",
+        "core_lateral",
+        "core_antirrotacion"
+      ],
+      "focoPreferido": null
+    }
+  ],
+  "I2": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "abduccion_cadera",
+        "tobillo",
+        "core_antirrotacion"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "salto",
+        "movilidad",
+        "equilibrio",
+        "bisagra"
+      ],
+      "focoPreferido": "tecnica"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "salto"
+      ],
+      "focoPreferido": "potencia",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "unilateral_pierna",
+        "sentadilla"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "bisagra",
+        "extension_cadera"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "flexion_rodilla"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "inferior"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antirrotacion",
+        "core_lateral"
+      ],
+      "focoPreferido": null
+    },
+    {
+      "bloque": "acondicionamiento",
+      "patrones": [
+        "locomocion",
+        "condicionamiento"
+      ],
+      "focoPreferido": "resistencia"
+    }
+  ],
+  "S1": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "hombro",
+        "tiron_horizontal",
+        "cuello"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "movilidad",
+        "core_antirrotacion"
+      ],
+      "focoPreferido": "movilidad"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "tiron_vertical",
+        "tiron_horizontal"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "empuje_horizontal",
+        "empuje_vertical"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "tiron_horizontal",
+        "tiron_vertical"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "empuje_vertical",
+        "empuje_horizontal"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "agarre",
+        "brazos",
+        "acarreo"
+      ],
+      "focoPreferido": null
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antiextension",
+        "core_lateral",
+        "core_antirrotacion"
+      ],
+      "focoPreferido": null
+    }
+  ],
+  "S2": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "hombro",
+        "tiron_horizontal",
+        "cuello"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "movilidad",
+        "core_antirrotacion"
+      ],
+      "focoPreferido": "movilidad"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "tiron_horizontal",
+        "tiron_vertical"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "empuje_vertical",
+        "empuje_horizontal"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "tiron_vertical",
+        "tiron_horizontal"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "empuje_horizontal",
+        "empuje_vertical"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "hombro",
+        "cuello"
+      ],
+      "focoPreferido": "prevencion",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antirrotacion",
+        "core_lateral",
+        "acarreo"
+      ],
+      "focoPreferido": null
+    }
+  ],
+  "EMP": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "hombro",
+        "tiron_horizontal"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "movilidad"
+      ],
+      "focoPreferido": "movilidad"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "empuje_horizontal"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "empuje_vertical",
+        "empuje_horizontal"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "empuje_horizontal"
+      ],
+      "focoPreferido": "potencia",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "hombro"
+      ],
+      "focoPreferido": "prevencion",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antiextension",
+        "core_lateral"
+      ],
+      "focoPreferido": null
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "empuje_vertical",
+        "empuje_horizontal"
+      ],
+      "focoPreferido": "resistencia",
+      "regionPasoB": "superior"
+    }
+  ],
+  "TIR": [
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "hombro",
+        "cuello"
+      ],
+      "focoPreferido": "prevencion"
+    },
+    {
+      "bloque": "activacion",
+      "patrones": [
+        "movilidad",
+        "bisagra"
+      ],
+      "focoPreferido": "movilidad"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "tiron_vertical",
+        "tiron_horizontal"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "principal",
+      "patrones": [
+        "tiron_horizontal",
+        "tiron_vertical"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "tiron_horizontal",
+        "tiron_vertical"
+      ],
+      "focoPreferido": "prevencion",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "brazos",
+        "agarre"
+      ],
+      "focoPreferido": "fuerza",
+      "regionPasoB": "superior"
+    },
+    {
+      "bloque": "accesorio",
+      "patrones": [
+        "agarre",
+        "acarreo"
+      ],
+      "focoPreferido": "resistencia"
+    },
+    {
+      "bloque": "core",
+      "patrones": [
+        "core_antirrotacion",
+        "core_lateral"
+      ],
+      "focoPreferido": null
+    }
   ]
 }

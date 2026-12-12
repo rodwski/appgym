@@ -28,7 +28,8 @@ npm run preview    # sirve dist/ para probar el service worker
 ## Estructura
 
 - `src/domain/types.ts` — modelo de datos tipado (esquema v3; `migracion.ts` convierte respaldos v1 → v2 → v3).
-- `src/data/ejercicios.json`, `src/data/plantillas.json` — biblioteca v1 (80 ejercicios) y plantillas de sesión del Especialista MTB.
+- `src/data/ejercicios.json`, `src/data/plantillas.json` — biblioteca v2 (93 ejercicios, catálogo de 35 piezas de equipo y atajos por ambiente) y 13 plantillas de sesión del Especialista MTB.
+- `docs/reglas-v2.md` — reglas v2 (equipo exacto, divisiones, foco secundario, énfasis, variedad, calentamiento, minutos por día, ritmo de progresión, descarga y test inicial).
 - `src/motor/` — motor de reglas sin IA:
   - `elegibilidad.ts` (§1 filtros por ambiente, nivel, lesiones y dolor), `seleccion.ts` (§2 sustitución, §4.3 elección determinista),
   - `ubicacion.ts` (§4.2 reparto y §5 ubicación respecto de los días en bici), `dosis.ts` (§6 volumen),

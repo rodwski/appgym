@@ -10,7 +10,7 @@ import simular
 casos = [[], [["rodilla", "actual"]], [["hombro", "actual"]], [["lumbar", "pasada"]], [["rodilla", "actual"], ["tobillo", "actual"]]]
 out = []
 for les, amb, nivel, foco in itertools.product(casos, ["gimnasio", "casa", "sin_equipo", "exterior"], ["basico", "intermedio", "avanzado"], ["fuerza", "potencia"]):
-    for pl in simular.P:
+    for pl in simular.V1:  # plantillas v2 (I1, I2, S1, S2, EMP, TIR) entran cuando el motor TS implemente regionPasoB
         out.append({"plantilla": pl, "ambiente": amb, "nivel": nivel, "focoPrincipal": foco,
                     "lesiones": [{"zona": z, "estado": s} for z, s in les],
                     "ids": simular.llenar(pl, amb, nivel, [tuple(x) for x in les], foco)})

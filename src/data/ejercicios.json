@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "idioma": "es",
   "enums": {
     "ambientes": {
@@ -46,12 +46,363 @@
       "metros": "metros",
       "intervalos": "intervalos (trabajo/pausa)"
     },
+    "modosCarga": {
+      "par": "dos pesas iguales",
+      "una": "una pesa",
+      "barra": "barra + discos",
+      "maquina": "máquina (sin tope)"
+    },
     "motivosAlternativa": {
       "equipo": "Requiere menos equipo",
       "lesion": "Evita la zona indicada",
       "nivel": "Versión más fácil",
       "variedad": "Variante equivalente"
     }
+  },
+  "equipo": {
+    "mancuernas": {
+      "nombre": "Mancuernas",
+      "tipo": "equipo",
+      "peso": "max_por_unidad",
+      "incrementoKg": 2
+    },
+    "kettlebell": {
+      "nombre": "Kettlebell (pesa rusa)",
+      "tipo": "equipo",
+      "peso": "lista",
+      "incrementoKg": 4
+    },
+    "barra": {
+      "nombre": "Barra olímpica (20 kg)",
+      "tipo": "equipo",
+      "peso": null,
+      "pesoBarraKg": 20,
+      "incrementoKg": 2.5
+    },
+    "discos": {
+      "nombre": "Discos para la barra",
+      "tipo": "equipo",
+      "peso": "total"
+    },
+    "rack": {
+      "nombre": "Rack o soporte para sentadilla",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "balon_medicinal": {
+      "nombre": "Balón medicinal",
+      "tipo": "equipo",
+      "peso": "lista"
+    },
+    "banco": {
+      "nombre": "Banco plano firme",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "cajon": {
+      "nombre": "Cajón de saltos o step firme",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "barra_dominadas": {
+      "nombre": "Barra de dominadas",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "trx": {
+      "nombre": "TRX, anillas o correas de suspensión",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "banda_elastica": {
+      "nombre": "Banda elástica larga (con anclaje)",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "mini_banda": {
+      "nombre": "Mini banda (circular corta)",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "rueda_abdominal": {
+      "nombre": "Rueda abdominal",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "rodillo_espuma": {
+      "nombre": "Rodillo de espuma",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "polea": {
+      "nombre": "Polea o máquina de cables",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "prensa": {
+      "nombre": "Prensa de piernas",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "trineo": {
+      "nombre": "Trineo de empuje",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "remoergometro": {
+      "nombre": "Remoergómetro (máquina de remo)",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "bici_estatica": {
+      "nombre": "Bici estática, assault bike o rodillo con tu bici",
+      "tipo": "equipo",
+      "peso": null
+    },
+    "pared": {
+      "nombre": "Pared, muro o árbol",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "escalon": {
+      "nombre": "Escalón o cordón de vereda",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "silla_firme": {
+      "nombre": "Silla firme o sofá",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "mesa_firme": {
+      "nombre": "Mesa muy firme (para colgarse debajo)",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "barra_baja": {
+      "nombre": "Barra baja o baranda firme (plaza, Smith, rack)",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "toalla": {
+      "nombre": "Toalla",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "palo": {
+      "nombre": "Palo de escoba o similar",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "piso_liso": {
+      "nombre": "Piso liso (para deslizar)",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "anclaje_talones": {
+      "nombre": "Anclaje para talones (sofá, mueble pesado o máquina)",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "espacio_amplio": {
+      "nombre": "Espacio libre de 3–4 m para saltar",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "escaleras": {
+      "nombre": "Escaleras",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "cuesta": {
+      "nombre": "Cuesta para correr",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "bici": {
+      "nombre": "Tu bici de montaña",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "espacio_seguro": {
+      "nombre": "Espacio seguro para practicar en bici (pasto o tierra lisa)",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "conos": {
+      "nombre": "Conos o botellas",
+      "tipo": "entorno",
+      "peso": null
+    },
+    "pump_track": {
+      "nombre": "Pump track u ondulaciones",
+      "tipo": "entorno",
+      "peso": null
+    }
+  },
+  "atajos": {
+    "gimnasio": {
+      "piezas": [
+        "mancuernas",
+        "kettlebell",
+        "barra",
+        "discos",
+        "rack",
+        "balon_medicinal",
+        "banco",
+        "cajon",
+        "barra_dominadas",
+        "trx",
+        "banda_elastica",
+        "mini_banda",
+        "rueda_abdominal",
+        "rodillo_espuma",
+        "polea",
+        "prensa",
+        "trineo",
+        "remoergometro",
+        "bici_estatica",
+        "pared",
+        "escalon",
+        "barra_baja",
+        "toalla",
+        "palo",
+        "piso_liso",
+        "anclaje_talones",
+        "espacio_amplio"
+      ],
+      "pesos": {
+        "mancuernas": {
+          "pesoMaxKg": 40
+        },
+        "kettlebell": {
+          "pesosKg": [
+            8,
+            12,
+            12,
+            16,
+            16,
+            20,
+            20,
+            24,
+            24,
+            32
+          ]
+        },
+        "discos": {
+          "totalKg": 140
+        },
+        "balon_medicinal": {
+          "pesosKg": [
+            4,
+            6,
+            8
+          ]
+        }
+      }
+    },
+    "casa": {
+      "piezas": [
+        "mancuernas",
+        "kettlebell",
+        "banco",
+        "barra_dominadas",
+        "banda_elastica",
+        "mini_banda",
+        "rueda_abdominal",
+        "rodillo_espuma",
+        "bici_estatica",
+        "pared",
+        "escalon",
+        "silla_firme",
+        "mesa_firme",
+        "toalla",
+        "palo",
+        "piso_liso",
+        "anclaje_talones",
+        "escaleras"
+      ],
+      "pesos": {
+        "mancuernas": {
+          "pesoMaxKg": 20
+        },
+        "kettlebell": {
+          "pesosKg": [
+            16
+          ]
+        }
+      }
+    },
+    "sin_equipo": {
+      "piezas": [
+        "pared",
+        "escalon",
+        "silla_firme",
+        "mesa_firme",
+        "toalla",
+        "palo",
+        "piso_liso",
+        "anclaje_talones",
+        "escaleras",
+        "espacio_amplio"
+      ],
+      "pesos": {}
+    },
+    "exterior": {
+      "piezas": [
+        "pared",
+        "escalon",
+        "banco",
+        "barra_dominadas",
+        "barra_baja",
+        "toalla",
+        "palo",
+        "espacio_amplio",
+        "escaleras",
+        "cuesta",
+        "bici",
+        "espacio_seguro",
+        "conos",
+        "pump_track"
+      ],
+      "pesos": {}
+    }
+  },
+  "regionPatron": {
+    "superior": [
+      "tiron_vertical",
+      "tiron_horizontal",
+      "empuje_horizontal",
+      "empuje_vertical",
+      "hombro",
+      "cuello",
+      "agarre",
+      "brazos"
+    ],
+    "inferior": [
+      "sentadilla",
+      "unilateral_pierna",
+      "bisagra",
+      "extension_cadera",
+      "flexion_rodilla",
+      "tobillo",
+      "aductores",
+      "abduccion_cadera",
+      "salto"
+    ],
+    "core": [
+      "core_antiextension",
+      "core_lateral",
+      "core_antirrotacion",
+      "acarreo"
+    ],
+    "general": [
+      "movilidad",
+      "equilibrio",
+      "locomocion",
+      "condicionamiento",
+      "tecnica_bici"
+    ]
   },
   "ejercicios": [
     {
@@ -63,6 +414,25 @@
         "rack",
         "discos"
       ],
+      "equipoReq": [
+        [
+          "barra"
+        ],
+        [
+          "rack"
+        ],
+        [
+          "discos"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "barra"
+        ],
+        "modo": "barra",
+        "minKg": 20,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio"
       ],
@@ -107,8 +477,24 @@
       "nombre": "Sentadilla goblet",
       "descripcion": "Sentadilla sosteniendo una mancuerna o kettlebell pegada al pecho, torso erguido y rodillas siguiendo la línea de los pies.",
       "equipo": [
-        "mancuerna_o_kettlebell"
+        "mancuernas",
+        "kettlebell"
       ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 6,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -149,8 +535,21 @@
       "nombre": "Prensa de piernas",
       "descripcion": "En máquina de prensa, bajar la plataforma con control sin despegar la pelvis del respaldo y empujar con todo el pie.",
       "equipo": [
-        "maquina_prensa"
+        "prensa"
       ],
+      "equipoReq": [
+        [
+          "prensa"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "prensa"
+        ],
+        "modo": "maquina",
+        "minKg": 0,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio"
       ],
@@ -190,8 +589,31 @@
       "descripcion": "Pie trasero apoyado en un banco, bajar la rodilla trasera hacia el piso con el peso en la pierna delantera.",
       "equipo": [
         "mancuernas",
-        "banco"
+        "kettlebell",
+        "banco",
+        "silla_firme",
+        "cajon"
       ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ],
+        [
+          "banco",
+          "silla_firme",
+          "cajon"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "par",
+        "minKg": 4,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -231,8 +653,18 @@
       "nombre": "Sentadilla búlgara sin peso",
       "descripcion": "Igual que la búlgara con mancuernas, usando silla, sofá, escalón o banco de plaza como apoyo del pie trasero.",
       "equipo": [
-        "silla_o_banco"
+        "silla_firme",
+        "banco",
+        "cajon"
       ],
+      "equipoReq": [
+        [
+          "silla_firme",
+          "banco",
+          "cajon"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -275,8 +707,24 @@
       "nombre": "Subida al cajón (step-up)",
       "descripcion": "Subir a un cajón o banco firme a la altura de la rodilla empujando solo con la pierna de arriba; bajar con control.",
       "equipo": [
-        "cajon_o_banco_firme"
+        "cajon",
+        "banco"
       ],
+      "equipoReq": [
+        [
+          "cajon",
+          "banco"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "par",
+        "minKg": 0,
+        "opcional": true
+      },
       "ambientes": [
         "gimnasio",
         "casa",
@@ -315,9 +763,17 @@
       "id": "zancada-reversa",
       "nombre": "Zancada hacia atrás",
       "descripcion": "Dar un paso largo hacia atrás, bajar la rodilla trasera cerca del piso y volver empujando con la pierna delantera.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "par",
+        "minKg": 0,
+        "opcional": true
+      },
       "ambientes": [
         "gimnasio",
         "casa",
@@ -359,6 +815,22 @@
         "barra",
         "discos"
       ],
+      "equipoReq": [
+        [
+          "barra"
+        ],
+        [
+          "discos"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "barra"
+        ],
+        "modo": "barra",
+        "minKg": 20,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio"
       ],
@@ -400,8 +872,24 @@
       "nombre": "Peso muerto rumano con mancuernas",
       "descripcion": "Mismo gesto que el rumano con barra usando dos mancuernas o una kettlebell.",
       "equipo": [
-        "mancuernas"
+        "mancuernas",
+        "kettlebell"
       ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "par",
+        "minKg": 6,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -439,8 +927,24 @@
       "nombre": "Peso muerto a una pierna con kettlebell",
       "descripcion": "Sobre una pierna, inclinar el torso hacia adelante llevando la otra pierna atrás, con la pesa en la mano contraria.",
       "equipo": [
-        "kettlebell_o_mancuerna"
+        "kettlebell",
+        "mancuernas"
       ],
+      "equipoReq": [
+        [
+          "kettlebell",
+          "mancuernas"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 6,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -480,9 +984,9 @@
       "id": "peso-muerto-unilateral-peso-corporal",
       "nombre": "Peso muerto a una pierna sin peso",
       "descripcion": "Bisagra sobre una pierna con los brazos extendidos al frente, lento y controlado.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -524,6 +1028,25 @@
         "discos",
         "banco"
       ],
+      "equipoReq": [
+        [
+          "barra"
+        ],
+        [
+          "discos"
+        ],
+        [
+          "banco"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "barra"
+        ],
+        "modo": "barra",
+        "minKg": 20,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio"
       ],
@@ -554,9 +1077,17 @@
       "id": "puente-gluteo-unilateral",
       "nombre": "Puente de glúteo a una pierna",
       "descripcion": "Acostado boca arriba, un pie apoyado y la otra pierna arriba, elevar la cadera apretando el glúteo. Se puede cargar con una pesa sobre la cadera.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 0,
+        "opcional": true
+      },
       "ambientes": [
         "gimnasio",
         "casa",
@@ -593,6 +1124,12 @@
       "equipo": [
         "anclaje_talones"
       ],
+      "equipoReq": [
+        [
+          "anclaje_talones"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -638,8 +1175,18 @@
       "nombre": "Curl femoral deslizante",
       "descripcion": "Boca arriba con los talones sobre una toalla en piso liso (o discos deslizantes), elevar la cadera y llevar los talones hacia los glúteos.",
       "equipo": [
-        "toalla_piso_liso"
+        "toalla",
+        "piso_liso"
       ],
+      "equipoReq": [
+        [
+          "toalla"
+        ],
+        [
+          "piso_liso"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -681,6 +1228,12 @@
       "equipo": [
         "pared"
       ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -719,9 +1272,9 @@
       "id": "sentadilla-peso-corporal",
       "nombre": "Sentadilla sin peso",
       "descripcion": "Sentadilla con el propio peso, ritmo controlado y rango completo cómodo.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -758,8 +1311,24 @@
       "nombre": "Elevación de talones a una pierna",
       "descripcion": "Sobre un escalón, subir en puntas de pie con una pierna y bajar lento el talón por debajo del escalón.",
       "equipo": [
-        "escalon"
+        "escalon",
+        "cajon"
       ],
+      "equipoReq": [
+        [
+          "escalon",
+          "cajon"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 0,
+        "opcional": true
+      },
       "ambientes": [
         "gimnasio",
         "casa",
@@ -795,8 +1364,18 @@
       "nombre": "Plancha Copenhague",
       "descripcion": "Plancha lateral con la pierna de arriba apoyada en un banco, silla o sofá (rodilla para versión corta, tobillo para larga).",
       "equipo": [
-        "banco_silla_o_sofa"
+        "banco",
+        "silla_firme",
+        "cajon"
       ],
+      "equipoReq": [
+        [
+          "banco",
+          "silla_firme",
+          "cajon"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -834,8 +1413,16 @@
       "nombre": "Caminata lateral con banda",
       "descripcion": "Banda elástica sobre las rodillas o tobillos, media sentadilla y pasos laterales sin juntar los pies.",
       "equipo": [
-        "banda_mini"
+        "mini_banda",
+        "banda_elastica"
       ],
+      "equipoReq": [
+        [
+          "mini_banda",
+          "banda_elastica"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa"
@@ -865,9 +1452,9 @@
       "id": "almeja-lateral",
       "nombre": "Almeja lateral (clamshell)",
       "descripcion": "Acostado de lado con rodillas flexionadas, abrir la rodilla de arriba sin girar la pelvis. Con o sin banda.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -902,6 +1489,19 @@
       "equipo": [
         "trineo"
       ],
+      "equipoReq": [
+        [
+          "trineo"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "trineo"
+        ],
+        "modo": "maquina",
+        "minKg": 0,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio"
       ],
@@ -939,8 +1539,16 @@
       "nombre": "Salto al cajón",
       "descripcion": "Desde parado, contramovimiento rápido y salto a un cajón; aterrizar suave y bajar caminando (no saltando).",
       "equipo": [
-        "cajon_o_banco_firme"
+        "cajon",
+        "banco"
       ],
+      "equipoReq": [
+        [
+          "cajon",
+          "banco"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -986,9 +1594,9 @@
       "id": "sentadilla-salto",
       "nombre": "Sentadilla con salto",
       "descripcion": "Bajar a media sentadilla y saltar lo más alto posible; aterrizar suave y repetir con pausa entre saltos.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1033,8 +1641,14 @@
       "nombre": "Salto largo a pies juntos",
       "descripcion": "Desde parado, impulso de brazos y salto hacia adelante lo más lejos posible; aterrizaje estable de 2 segundos.",
       "equipo": [
-        "ninguno"
+        "espacio_amplio"
       ],
+      "equipoReq": [
+        [
+          "espacio_amplio"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "sin_equipo",
@@ -1080,9 +1694,9 @@
       "id": "saltos-patinador",
       "nombre": "Saltos de patinador",
       "descripcion": "Saltos laterales de una pierna a la otra, aterrizando estable y controlando la rodilla.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1125,9 +1739,9 @@
       "id": "saltos-pogo",
       "nombre": "Saltos pogo",
       "descripcion": "Saltos cortos y rápidos usando solo los tobillos, rodillas casi rectas, mínimo tiempo en el suelo.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1168,6 +1782,19 @@
       "equipo": [
         "kettlebell"
       ],
+      "equipoReq": [
+        [
+          "kettlebell"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 8,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -1211,6 +1838,15 @@
         "balon_medicinal",
         "pared"
       ],
+      "equipoReq": [
+        [
+          "balon_medicinal"
+        ],
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio"
       ],
@@ -1252,9 +1888,9 @@
       "id": "flexion-explosiva",
       "nombre": "Flexión explosiva",
       "descripcion": "Flexión de brazos en la que se empuja con fuerza para despegar las manos del suelo; aterrizar con codos suaves.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1298,6 +1934,12 @@
       "equipo": [
         "cuesta"
       ],
+      "equipoReq": [
+        [
+          "cuesta"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "exterior"
       ],
@@ -1340,6 +1982,15 @@
         "bici",
         "espacio_seguro"
       ],
+      "equipoReq": [
+        [
+          "bici"
+        ],
+        [
+          "espacio_seguro"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "exterior"
       ],
@@ -1387,6 +2038,20 @@
       "equipo": [
         "barra_dominadas"
       ],
+      "equipoReq": [
+        [
+          "barra_dominadas"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 0,
+        "opcional": true
+      },
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1433,6 +2098,19 @@
       "equipo": [
         "polea"
       ],
+      "equipoReq": [
+        [
+          "polea"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "polea"
+        ],
+        "modo": "maquina",
+        "minKg": 0,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio"
       ],
@@ -1469,9 +2147,32 @@
       "nombre": "Remo con mancuerna a un brazo",
       "descripcion": "Mano y rodilla apoyadas en un banco, tirar la mancuerna hacia la cadera con la espalda neutra.",
       "equipo": [
-        "mancuerna",
-        "banco"
+        "mancuernas",
+        "kettlebell",
+        "banco",
+        "silla_firme",
+        "cajon"
       ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ],
+        [
+          "banco",
+          "silla_firme",
+          "cajon"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 6,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -1505,8 +2206,18 @@
       "nombre": "Remo invertido",
       "descripcion": "Colgado bajo una barra baja, anillas, TRX o una mesa muy firme, cuerpo recto, tirar del pecho hacia la barra.",
       "equipo": [
-        "barra_baja_trx_o_mesa_firme"
+        "barra_baja",
+        "trx",
+        "mesa_firme"
       ],
+      "equipoReq": [
+        [
+          "barra_baja",
+          "trx",
+          "mesa_firme"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1545,6 +2256,22 @@
         "mancuernas",
         "banco"
       ],
+      "equipoReq": [
+        [
+          "mancuernas"
+        ],
+        [
+          "banco"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas"
+        ],
+        "modo": "par",
+        "minKg": 4,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -1583,9 +2310,9 @@
       "id": "flexiones",
       "nombre": "Flexiones de brazos",
       "descripcion": "Cuerpo recto, manos bajo los hombros, bajar el pecho cerca del suelo y empujar. Se facilitan con manos elevadas.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1625,8 +2352,24 @@
       "descripcion": "Barra con un extremo anclado al piso, empujar el otro extremo hacia arriba y adelante desde el hombro.",
       "equipo": [
         "barra",
-        "landmine_o_rincon"
+        "discos"
       ],
+      "equipoReq": [
+        [
+          "barra"
+        ],
+        [
+          "discos"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "barra"
+        ],
+        "modo": "barra",
+        "minKg": 20,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio"
       ],
@@ -1659,8 +2402,24 @@
       "nombre": "Press militar con mancuernas",
       "descripcion": "De pie o sentado, empujar las mancuernas desde los hombros hasta arriba sin arquear la zona lumbar.",
       "equipo": [
-        "mancuernas"
+        "mancuernas",
+        "kettlebell"
       ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "par",
+        "minKg": 4,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -1706,8 +2465,24 @@
       "nombre": "Paseo del granjero",
       "descripcion": "Caminar con una pesa pesada en cada mano, hombros abajo, torso erguido y pasos cortos.",
       "equipo": [
-        "mancuernas_o_kettlebells"
+        "mancuernas",
+        "kettlebell"
       ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "par",
+        "minKg": 12,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -1742,8 +2517,24 @@
       "nombre": "Paseo de maleta (una mano)",
       "descripcion": "Caminar con una sola pesa en una mano sin inclinarse hacia el lado de la carga.",
       "equipo": [
-        "mancuerna_o_kettlebell"
+        "mancuernas",
+        "kettlebell"
       ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 12,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -1779,6 +2570,12 @@
       "equipo": [
         "barra_dominadas"
       ],
+      "equipoReq": [
+        [
+          "barra_dominadas"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1822,6 +2619,12 @@
       "equipo": [
         "toalla"
       ],
+      "equipoReq": [
+        [
+          "toalla"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1857,8 +2660,21 @@
       "nombre": "Flexo-extensión de muñeca con mancuerna",
       "descripcion": "Antebrazo apoyado en el muslo, subir y bajar la mancuerna solo con la muñeca, palma arriba y palma abajo.",
       "equipo": [
-        "mancuerna_liviana"
+        "mancuernas"
       ],
+      "equipoReq": [
+        [
+          "mancuernas"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas"
+        ],
+        "modo": "una",
+        "minKg": 1,
+        "opcional": false
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -1891,9 +2707,9 @@
       "id": "plancha-frontal",
       "nombre": "Plancha frontal",
       "descripcion": "Apoyo en antebrazos y puntas de pie, cuerpo en línea recta y glúteos apretados.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1930,9 +2746,9 @@
       "id": "plancha-lateral",
       "nombre": "Plancha lateral",
       "descripcion": "Apoyo en un antebrazo y el borde del pie, cadera alta y cuerpo en línea.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -1968,9 +2784,9 @@
       "id": "dead-bug",
       "nombre": "Dead bug (bicho muerto)",
       "descripcion": "Boca arriba, brazos y piernas arriba; bajar brazo y pierna contrarios sin despegar la zona lumbar del suelo.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2003,9 +2819,9 @@
       "id": "bird-dog",
       "nombre": "Bird dog (perro de caza)",
       "descripcion": "En cuatro apoyos, extender brazo y pierna contrarios manteniendo la espalda quieta.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2042,8 +2858,23 @@
       "nombre": "Press Pallof",
       "descripcion": "De costado a una polea o banda anclada, empujar las manos al frente y resistir el giro del tronco.",
       "equipo": [
-        "banda_o_polea"
+        "banda_elastica",
+        "polea"
       ],
+      "equipoReq": [
+        [
+          "banda_elastica",
+          "polea"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "polea"
+        ],
+        "modo": "maquina",
+        "minKg": 0,
+        "opcional": true
+      },
       "ambientes": [
         "gimnasio",
         "casa"
@@ -2081,6 +2912,12 @@
       "equipo": [
         "rueda_abdominal"
       ],
+      "equipoReq": [
+        [
+          "rueda_abdominal"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa"
@@ -2123,9 +2960,9 @@
       "id": "plancha-toque-hombro",
       "nombre": "Plancha con toque de hombro",
       "descripcion": "En plancha alta (manos), tocar el hombro contrario alternando sin que la cadera se balancee.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2165,8 +3002,16 @@
       "nombre": "Face pull con banda",
       "descripcion": "Banda anclada a la altura de la cara, tirar hacia la frente separando las manos y abriendo los codos.",
       "equipo": [
-        "banda_o_polea"
+        "banda_elastica",
+        "polea"
       ],
+      "equipoReq": [
+        [
+          "banda_elastica",
+          "polea"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa"
@@ -2199,8 +3044,16 @@
       "nombre": "Rotación externa con banda",
       "descripcion": "Codo pegado al cuerpo a 90°, rotar el antebrazo hacia afuera contra la banda y volver lento.",
       "equipo": [
-        "banda"
+        "banda_elastica",
+        "polea"
       ],
+      "equipoReq": [
+        [
+          "banda_elastica",
+          "polea"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa"
@@ -2232,9 +3085,9 @@
       "id": "y-t-w-suelo",
       "nombre": "Y-T-W en el suelo",
       "descripcion": "Boca abajo, elevar los brazos formando las letras Y, T y W con los pulgares arriba, sin levantar la cabeza.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2270,9 +3123,9 @@
       "id": "retraccion-cervical",
       "nombre": "Retracción cervical (doble mentón)",
       "descripcion": "Sentado o de pie, llevar la cabeza hacia atrás como haciendo doble mentón, sin inclinarla; sostener 3–5 s.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2307,9 +3160,9 @@
       "id": "isometrico-cuello-mano",
       "nombre": "Isométricos de cuello con la mano",
       "descripcion": "Empujar la cabeza contra la propia mano (adelante, atrás y a cada lado) sin que se mueva; fuerza suave a moderada.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2345,9 +3198,9 @@
       "id": "cadera-90-90",
       "nombre": "Movilidad de cadera 90/90",
       "descripcion": "Sentado con ambas piernas a 90° (una adelante, otra al costado), girar el torso y cambiar de lado sin usar las manos si es posible.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2381,9 +3234,9 @@
       "id": "estiramiento-flexores-cadera",
       "nombre": "Estiramiento de flexores de cadera",
       "descripcion": "Una rodilla apoyada en el suelo (sobre algo blando), pie adelante, apretar el glúteo de atrás y llevar la cadera adelante.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2419,9 +3272,9 @@
       "id": "libro-abierto-toracico",
       "nombre": "Libro abierto (movilidad torácica)",
       "descripcion": "Acostado de lado con rodillas flexionadas, abrir el brazo de arriba hacia el otro lado siguiendo la mano con la mirada.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2459,6 +3312,12 @@
       "equipo": [
         "pared"
       ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2495,9 +3354,9 @@
       "id": "gato-camello",
       "nombre": "Gato-camello",
       "descripcion": "En cuatro apoyos, alternar redondear y arquear la espalda lentamente, vértebra por vértebra.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2533,9 +3392,9 @@
       "id": "sentadilla-profunda-mantenida",
       "nombre": "Sentadilla profunda mantenida",
       "descripcion": "Bajar a la sentadilla más profunda cómoda con talones apoyados y quedarse ahí, ayudándose de un soporte si hace falta.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2572,9 +3431,9 @@
       "id": "estiramiento-mundial",
       "nombre": "El mejor estiramiento del mundo",
       "descripcion": "Desde zancada larga, codo hacia el empeine, luego rotar el torso abriendo el brazo al cielo; alternar lados.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2612,8 +3471,18 @@
       "nombre": "Pasajes de hombro con banda o palo",
       "descripcion": "Con una banda, palo de escoba o toalla en agarre ancho, pasar los brazos estirados de adelante hacia atrás por encima de la cabeza.",
       "equipo": [
-        "banda_palo_o_toalla"
+        "banda_elastica",
+        "palo",
+        "toalla"
       ],
+      "equipoReq": [
+        [
+          "banda_elastica",
+          "palo",
+          "toalla"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2651,6 +3520,12 @@
       "equipo": [
         "rodillo_espuma"
       ],
+      "equipoReq": [
+        [
+          "rodillo_espuma"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa"
@@ -2680,9 +3555,17 @@
       "id": "sentadilla-cosaca",
       "nombre": "Sentadilla cosaca",
       "descripcion": "Piernas muy abiertas, bajar hacia un lado flexionando esa rodilla y con la otra pierna recta; alternar.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 0,
+        "opcional": true
+      },
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2722,8 +3605,14 @@
       "nombre": "Intervalos en bici estática o rodillo",
       "descripcion": "Intervalos cortos y duros (20–40 s) con recuperación suave, en bici de gimnasio, assault bike o tu bici en rodillo.",
       "equipo": [
-        "bici_estatica_o_rodillo"
+        "bici_estatica"
       ],
+      "equipoReq": [
+        [
+          "bici_estatica"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa"
@@ -2759,6 +3648,12 @@
       "equipo": [
         "remoergometro"
       ],
+      "equipoReq": [
+        [
+          "remoergometro"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio"
       ],
@@ -2795,9 +3690,9 @@
       "id": "burpees",
       "nombre": "Burpees",
       "descripcion": "Desde de pie, apoyar las manos, llevar los pies atrás a plancha, volver y saltar. Versión sin salto o sin flexión si hace falta.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2842,9 +3737,9 @@
       "id": "escaladores",
       "nombre": "Escaladores (mountain climbers)",
       "descripcion": "En plancha alta, llevar las rodillas al pecho alternando rápido con la cadera baja.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2889,6 +3784,12 @@
       "equipo": [
         "escaleras"
       ],
+      "equipoReq": [
+        [
+          "escaleras"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "casa",
         "sin_equipo",
@@ -2928,9 +3829,9 @@
       "id": "gateo-oso",
       "nombre": "Gateo de oso",
       "descripcion": "En cuatro apoyos con rodillas elevadas a un palmo del suelo, avanzar mano y pie contrarios manteniendo la espalda plana.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -2969,9 +3870,17 @@
       "id": "posicion-ataque-isometrica",
       "nombre": "Posición de ataque isométrica",
       "descripcion": "De pie con pies al ancho de los pedales, rodillas y cadera flexionadas, torso inclinado y brazos como en el manubrio; sostener. Se puede cargar con mancuernas.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "par",
+        "minKg": 0,
+        "opcional": true
+      },
       "ambientes": [
         "gimnasio",
         "casa",
@@ -3007,9 +3916,9 @@
       "id": "equilibrio-unipodal-alcance",
       "nombre": "Equilibrio en una pierna con alcances",
       "descripcion": "Sobre una pierna, tocar con el otro pie puntos adelante, al costado y atrás sin perder la postura.",
-      "equipo": [
-        "ninguno"
-      ],
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -3047,8 +3956,14 @@
       "nombre": "Bisagra de cadera con palo",
       "descripcion": "Palo o escoba en la espalda tocando cabeza, espalda alta y sacro; llevar la cadera atrás sin perder ningún contacto.",
       "equipo": [
-        "palo_o_escoba"
+        "palo"
       ],
+      "equipoReq": [
+        [
+          "palo"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "gimnasio",
         "casa",
@@ -3087,6 +4002,15 @@
         "bici",
         "espacio_seguro"
       ],
+      "equipoReq": [
+        [
+          "bici"
+        ],
+        [
+          "espacio_seguro"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "exterior"
       ],
@@ -3119,6 +4043,15 @@
         "bici",
         "espacio_seguro"
       ],
+      "equipoReq": [
+        [
+          "bici"
+        ],
+        [
+          "espacio_seguro"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "exterior"
       ],
@@ -3159,8 +4092,17 @@
       "descripcion": "Marcar 6–10 conos o botellas, recorrerlos en curvas cerradas mirando adelante y cargando la bici en cada giro.",
       "equipo": [
         "bici",
-        "conos_o_botellas"
+        "conos"
       ],
+      "equipoReq": [
+        [
+          "bici"
+        ],
+        [
+          "conos"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "exterior"
       ],
@@ -3194,8 +4136,17 @@
       "descripcion": "Recorrer un pump track o una serie de ondulaciones ganando velocidad solo con el cuerpo, sin pedalear.",
       "equipo": [
         "bici",
-        "pump_track_u_ondulaciones"
+        "pump_track"
       ],
+      "equipoReq": [
+        [
+          "bici"
+        ],
+        [
+          "pump_track"
+        ]
+      ],
+      "carga": null,
       "ambientes": [
         "exterior"
       ],
@@ -3225,6 +4176,661 @@
       "utilidadMtb": "Generar velocidad con el cuerpo en los descensos y resistencia específica de brazos y piernas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=pump+track+t%C3%A9cnica+mtb"
+    },
+    {
+      "id": "remo-banda",
+      "nombre": "Remo con banda elástica",
+      "descripcion": "Banda anclada a la altura del pecho, de pie en posición atlética, tirar llevando los codos atrás y juntando los omóplatos; volver lento.",
+      "equipo": [
+        "banda_elastica"
+      ],
+      "equipoReq": [
+        [
+          "banda_elastica"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "tiron_horizontal",
+      "focos": [
+        "fuerza",
+        "resistencia",
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "accesorio",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "hombro"
+      ],
+      "alternativas": [
+        {
+          "id": "remo-invertido",
+          "motivo": "equipo"
+        },
+        {
+          "id": "face-pull-banda",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Tirón horizontal con poco equipo: espalda alta resistente para sostener la posición de ataque y no encorvarse al final de una bajada larga.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=remo+con+banda+el%C3%A1stica+de+pie"
+    },
+    {
+      "id": "jalon-banda",
+      "nombre": "Jalón con banda elástica",
+      "descripcion": "Banda anclada arriba (barra o puerta), de rodillas, llevar las manos hacia el pecho bajando los codos sin balancear el torso.",
+      "equipo": [
+        "banda_elastica"
+      ],
+      "equipoReq": [
+        [
+          "banda_elastica"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "tiron_vertical",
+      "focos": [
+        "fuerza",
+        "resistencia"
+      ],
+      "nivel": "basico",
+      "bloque": "accesorio",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [
+        "hombro"
+      ],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "remo-invertido",
+          "motivo": "equipo"
+        },
+        {
+          "id": "remo-banda",
+          "motivo": "lesion",
+          "zona": "hombro"
+        }
+      ],
+      "progresaA": "dominadas",
+      "utilidadMtb": "Tirón vertical sin barra ni polea: dorsales que ayudan a tirar de la bici en saltos y a sostener el manubrio en terreno roto.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=jal%C3%B3n+al+pecho+con+banda+el%C3%A1stica"
+    },
+    {
+      "id": "flexion-pica",
+      "nombre": "Flexión pica (pike push-up)",
+      "descripcion": "En V invertida con la cadera alta, bajar la cabeza hacia el suelo entre las manos doblando los codos y empujar de vuelta.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "empuje_vertical",
+      "focos": [
+        "fuerza"
+      ],
+      "nivel": "intermedio",
+      "bloque": "accesorio",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [
+        "hombro",
+        "muneca"
+      ],
+      "precauciones": [
+        "cuello"
+      ],
+      "alternativas": [
+        {
+          "id": "flexiones",
+          "motivo": "nivel"
+        },
+        {
+          "id": "flexiones",
+          "motivo": "lesion",
+          "zona": "hombro"
+        },
+        {
+          "id": "press-landmine",
+          "motivo": "lesion",
+          "zona": "muneca"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Empuje por encima de la cabeza sin pesas: hombros fuertes para sostener el cuerpo en caídas y al levantar el frente de la bici.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=pike+push+up+t%C3%A9cnica"
+    },
+    {
+      "id": "curl-martillo",
+      "nombre": "Curl martillo",
+      "descripcion": "De pie, con agarre neutro (pulgares arriba), flexionar los codos subiendo las pesas o tirando de la banda sin balancear el cuerpo.",
+      "equipo": [
+        "mancuernas",
+        "kettlebell",
+        "banda_elastica"
+      ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell",
+          "banda_elastica"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "par",
+        "minKg": 4,
+        "opcional": true
+      },
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "brazos",
+      "focos": [
+        "fuerza",
+        "resistencia"
+      ],
+      "nivel": "basico",
+      "bloque": "accesorio",
+      "tipoDosis": "reps",
+      "cargable": true,
+      "contraindicaciones": [],
+      "precauciones": [
+        "muneca"
+      ],
+      "alternativas": [
+        {
+          "id": "escurrir-toalla",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Fortalece el antebrazo y el bíceps en agarre neutro, el mismo del manubrio: ayuda contra el 'arm pump' en descensos largos.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=curl+martillo+mancuernas+t%C3%A9cnica"
+    },
+    {
+      "id": "remo-polea-sentado",
+      "nombre": "Remo sentado en polea",
+      "descripcion": "Sentado con los pies apoyados y la espalda neutra, tirar del agarre hacia el abdomen llevando los codos atrás, sin balancear el torso.",
+      "equipo": [
+        "polea"
+      ],
+      "equipoReq": [
+        [
+          "polea"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "polea"
+        ],
+        "modo": "maquina",
+        "minKg": 0,
+        "opcional": false
+      },
+      "ambientes": [
+        "gimnasio"
+      ],
+      "patron": "tiron_horizontal",
+      "focos": [
+        "fuerza"
+      ],
+      "nivel": "basico",
+      "bloque": "principal",
+      "tipoDosis": "reps",
+      "cargable": true,
+      "contraindicaciones": [],
+      "precauciones": [
+        "hombro"
+      ],
+      "alternativas": [
+        {
+          "id": "remo-invertido",
+          "motivo": "equipo"
+        },
+        {
+          "id": "remo-banda",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Tirón horizontal regulable para construir espalda y agarre que mueven la bici debajo tuyo en pumps y manuales.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=remo+sentado+polea+t%C3%A9cnica"
+    },
+    {
+      "id": "curl-femoral-trx",
+      "nombre": "Curl femoral en TRX",
+      "descripcion": "Boca arriba con los talones en las correas, elevar la cadera y llevar los talones hacia los glúteos sin dejar caer la pelvis.",
+      "equipo": [
+        "trx"
+      ],
+      "equipoReq": [
+        [
+          "trx"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio"
+      ],
+      "patron": "flexion_rodilla",
+      "focos": [
+        "fuerza",
+        "prevencion"
+      ],
+      "nivel": "intermedio",
+      "bloque": "accesorio",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "rodilla"
+      ],
+      "alternativas": [
+        {
+          "id": "curl-femoral-deslizante",
+          "motivo": "equipo"
+        },
+        {
+          "id": "puente-gluteo-unilateral",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": "nordic-curl",
+      "utilidadMtb": "Isquiotibiales fuertes y estables que protegen la rodilla en aterrizajes y equilibran el dominio de cuádriceps del ciclista.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=curl+femoral+TRX"
+    },
+    {
+      "id": "caida-trx",
+      "nombre": "Caída frontal en TRX (fallout)",
+      "descripcion": "De pie con las manos en las correas, inclinarse hacia adelante extendiendo los brazos sin hundir la zona lumbar y volver con el abdomen.",
+      "equipo": [
+        "trx"
+      ],
+      "equipoReq": [
+        [
+          "trx"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio"
+      ],
+      "patron": "core_antiextension",
+      "focos": [
+        "fuerza",
+        "resistencia"
+      ],
+      "nivel": "intermedio",
+      "bloque": "core",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [
+        "lumbar"
+      ],
+      "precauciones": [
+        "hombro"
+      ],
+      "alternativas": [
+        {
+          "id": "plancha-frontal",
+          "motivo": "equipo"
+        },
+        {
+          "id": "dead-bug",
+          "motivo": "lesion",
+          "zona": "lumbar"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Core firme con los brazos extendidos, como al sostener la bici en una bajada empinada con el peso atrás.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=TRX+fallout+core"
+    },
+    {
+      "id": "get-up-turco",
+      "nombre": "Levantamiento turco (Turkish get-up)",
+      "descripcion": "Acostado con la pesa arriba en un brazo extendido, levantarse paso a paso hasta quedar de pie sin dejar de mirar la pesa; volver en orden inverso.",
+      "equipo": [
+        "mancuernas",
+        "kettlebell"
+      ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 4,
+        "opcional": false
+      },
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "core_lateral",
+      "focos": [
+        "prevencion",
+        "tecnica",
+        "fuerza"
+      ],
+      "nivel": "avanzado",
+      "bloque": "core",
+      "tipoDosis": "reps_lado",
+      "cargable": true,
+      "contraindicaciones": [
+        "hombro",
+        "muneca"
+      ],
+      "precauciones": [
+        "lumbar",
+        "rodilla"
+      ],
+      "alternativas": [
+        {
+          "id": "plancha-lateral",
+          "motivo": "equipo"
+        },
+        {
+          "id": "dead-bug",
+          "motivo": "lesion",
+          "zona": "hombro"
+        },
+        {
+          "id": "dead-bug",
+          "motivo": "lesion",
+          "zona": "muneca"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Estabilidad de hombro y tronco en todas las posiciones; entrena a levantarse con control, como después de una caída.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=turkish+get+up+t%C3%A9cnica"
+    },
+    {
+      "id": "arrastre-trineo-reversa",
+      "nombre": "Arrastre de trineo hacia atrás",
+      "descripcion": "Con un arnés o agarrado de las manijas, caminar hacia atrás con pasos cortos arrastrando el trineo, rodillas flexionadas y torso erguido.",
+      "equipo": [
+        "trineo"
+      ],
+      "equipoReq": [
+        [
+          "trineo"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "trineo"
+        ],
+        "modo": "maquina",
+        "minKg": 0,
+        "opcional": false
+      },
+      "ambientes": [
+        "gimnasio"
+      ],
+      "patron": "locomocion",
+      "focos": [
+        "resistencia",
+        "prevencion",
+        "fuerza"
+      ],
+      "nivel": "basico",
+      "bloque": "acondicionamiento",
+      "tipoDosis": "metros",
+      "cargable": true,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "subida-escaleras",
+          "motivo": "equipo"
+        },
+        {
+          "id": "sentadilla-isometrica-pared",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Cuádriceps fuertes sin fase excéntrica ni impacto: amable con la rodilla y deja poco dolor muscular antes de un día en bici.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=arrastre+trineo+hacia+atr%C3%A1s"
+    },
+    {
+      "id": "pinza-discos",
+      "nombre": "Pinza de discos",
+      "descripcion": "Sostener dos discos lisos juntos con la punta de los dedos y el pulgar, brazos colgando y hombros abajo, el tiempo indicado.",
+      "equipo": [
+        "discos"
+      ],
+      "equipoReq": [
+        [
+          "discos"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio"
+      ],
+      "patron": "agarre",
+      "focos": [
+        "resistencia",
+        "fuerza"
+      ],
+      "nivel": "basico",
+      "bloque": "accesorio",
+      "tipoDosis": "segundos",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "muneca"
+      ],
+      "alternativas": [
+        {
+          "id": "escurrir-toalla",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Fuerza de dedos y pulgar para frenar con un dedo y no soltar el manubrio cuando la mano está cansada.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=plate+pinch+grip"
+    },
+    {
+      "id": "flexiones-inclinadas",
+      "nombre": "Flexiones con manos elevadas",
+      "descripcion": "Manos apoyadas en un banco, mesa firme, silla contra la pared o la pared misma; cuerpo recto, bajar el pecho al borde y empujar. Cuanto más bajo el apoyo, más difícil.",
+      "equipo": [
+        "banco",
+        "mesa_firme",
+        "silla_firme",
+        "cajon",
+        "pared"
+      ],
+      "equipoReq": [
+        [
+          "banco",
+          "mesa_firme",
+          "silla_firme",
+          "cajon",
+          "pared"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "empuje_horizontal",
+      "focos": [
+        "fuerza",
+        "resistencia"
+      ],
+      "nivel": "basico",
+      "bloque": "principal",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [
+        "muneca"
+      ],
+      "precauciones": [
+        "hombro"
+      ],
+      "alternativas": [
+        {
+          "id": "press-banca-mancuernas",
+          "motivo": "lesion",
+          "zona": "muneca"
+        },
+        {
+          "id": "flexiones",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": "flexiones",
+      "utilidadMtb": "Versión regulable de la flexión para construir empuje y estabilidad de hombro antes de pasar a flexiones completas.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=flexiones+inclinadas+manos+elevadas"
+    },
+    {
+      "id": "flexiones-pies-elevados",
+      "nombre": "Flexiones con pies elevados",
+      "descripcion": "Pies sobre un banco, silla o escalón y manos en el suelo; cuerpo recto, bajar el pecho con control y empujar.",
+      "equipo": [
+        "banco",
+        "silla_firme",
+        "cajon",
+        "escalon"
+      ],
+      "equipoReq": [
+        [
+          "banco",
+          "silla_firme",
+          "cajon",
+          "escalon"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "empuje_horizontal",
+      "focos": [
+        "fuerza"
+      ],
+      "nivel": "intermedio",
+      "bloque": "principal",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [
+        "muneca"
+      ],
+      "precauciones": [
+        "hombro",
+        "lumbar"
+      ],
+      "alternativas": [
+        {
+          "id": "flexiones",
+          "motivo": "nivel"
+        },
+        {
+          "id": "press-banca-mancuernas",
+          "motivo": "lesion",
+          "zona": "muneca"
+        }
+      ],
+      "progresaA": null,
+      "utilidadMtb": "Más carga de pecho y hombro sin pesas: empuje fuerte para absorber caídas y sostener el frente en bajadas empinadas.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=flexiones+pies+elevados+t%C3%A9cnica"
+    },
+    {
+      "id": "empuje-explosivo-pared",
+      "nombre": "Empuje explosivo contra la pared",
+      "descripcion": "De pie, inclinado hacia una pared con los brazos extendidos; dejarse caer, frenar con las manos y empujar fuerte para volver a quedar parado.",
+      "equipo": [
+        "pared"
+      ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "empuje_horizontal",
+      "focos": [
+        "potencia",
+        "tecnica"
+      ],
+      "nivel": "basico",
+      "bloque": "principal",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [
+        "muneca"
+      ],
+      "precauciones": [
+        "hombro"
+      ],
+      "alternativas": [
+        {
+          "id": "lanzamiento-balon-medicinal-pecho",
+          "motivo": "variedad"
+        },
+        {
+          "id": "sentadilla-salto",
+          "motivo": "lesion",
+          "zona": "muneca"
+        }
+      ],
+      "progresaA": "flexion-explosiva",
+      "utilidadMtb": "Primer paso de la potencia de brazos: frenar y devolver el empuje, como al absorber un golpe en el manubrio y recuperar la posición.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=wall+push+off+explosive"
     }
   ]
 }
