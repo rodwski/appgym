@@ -119,7 +119,7 @@ EX = []
 DIFS = []
 
 def E(id, nombre, descripcion, equipo, amb, patron, focos, nivel, bloque, dosis, cargable,
-      contra, prec, alts, mtb, busqueda, progresaA=None, req=None, carga=None):
+      contra, prec, alts, mtb, busqueda, progresaA=None, req=None, carga=None, readaptacion=None):
     if req is None and id in REQ:
         req = REQ[id]
     if carga is None:
@@ -158,6 +158,7 @@ def E(id, nombre, descripcion, equipo, amb, patron, focos, nivel, bloque, dosis,
         "precauciones": prec,
         "alternativas": [{"id": a, "motivo": m, **({"zona": z} if z else {})} for (a, m, z) in alts],
         "progresaA": progresaA,
+        "readaptacion": readaptacion,
         "utilidadMtb": mtb,
         "video": None,
         "busquedaVideo": "https://www.youtube.com/results?search_query=" + urllib.parse.quote_plus(busqueda),
@@ -965,6 +966,235 @@ E("empuje-explosivo-pared", "Empuje explosivo contra la pared",
   "Primer paso de la potencia de brazos: frenar y devolver el empuje, como al absorber un golpe en el manubrio y recuperar la posición.",
   "wall push off explosive", progresaA="flexion-explosiva", req=[["pared"]])
 
+# ───────────────────────── READAPTACIÓN (reglas v3 §1.6, APP-8) ─────────────────────────
+# Ejercicios para la zona de una lesión calificada G1 o G2. El motor NO los elige en los espacios
+# normales de las plantillas: van solo en el bloque de readaptación (v3 §1.6) o agregados a mano.
+# readaptacion = {zonas, tipos (de lesión), grados (en los que se usan), fase}
+#   fase 1 = isométricos y control sin movimiento doloroso (calma y mantiene)
+#   fase 2 = fuerza lenta con movimiento (tempo 3-0-3)
+#   fase 3 = retorno: más rango, velocidad o impacto bajo (la zona va en precauciones)
+TIPOS_TODOS = ["tendinopatia", "esguince", "desgarro", "contusion", "postoperatorio", "fractura", "luxacion", "dolor_inespecifico", "otro"]
+TIPOS_SIN_CIRUGIA = ["tendinopatia", "esguince", "desgarro", "contusion", "dolor_inespecifico", "otro"]
+GRADOS_FASE = {1: [1, 2], 2: [1, 2], 3: [0, 1]}
+CODIGO_AMB = {"gimnasio": "G", "casa": "C", "sin_equipo": "S", "exterior": "X"}
+
+
+def R(id, nombre, descripcion, req, zonas, fase, patron, dosis, alts, mtb, busqueda,
+      tipos=None, prec=(), focos=("prevencion",), carga=None):
+    """Ejercicio de readaptación: nivel básico, bloque activación (dosis suave si se agrega a mano en el motor v2)."""
+    if tipos is None:
+        tipos = TIPOS_TODOS if fase == 1 else TIPOS_SIN_CIRUGIA
+    if fase == 3:
+        prec = sorted(set(prec) | set(zonas))
+    amb = "".join(CODIGO_AMB[a] for a in ALL if satisface(req, ATAJOS[a]["piezas"]))
+    E(id, nombre, descripcion, [], amb, patron, list(focos), "basico", "activacion", dosis, carga is not None,
+      [], list(prec), alts, mtb, busqueda, req=req, carga=carga,
+      readaptacion={"zonas": zonas, "tipos": tipos, "grados": GRADOS_FASE[fase], "fase": fase})
+
+
+# ── Hombro
+R("isometrico-rotacion-externa-pared", "Isométrico de rotación externa contra la pared",
+  "De costado a una pared, codo doblado a 90° y pegado al cuerpo (con una toalla enrollada entre el codo y el costado). Empujar el dorso de la mano contra la pared hacia afuera, sin moverse, y sostener.",
+  [["pared"]], ["hombro"], 1, "hombro", "segundos_lado",
+  [("isometrico-abduccion-pared", "variedad", None)],
+  "Activa el manguito rotador sin mover el hombro: suele calmarlo y lo prepara para sostener el manubrio en zonas rotas.",
+  "isometric shoulder external rotation wall")
+
+R("isometrico-abduccion-pared", "Isométrico de abducción contra la pared",
+  "De costado a una pared, codo doblado a 90° y pegado al cuerpo. Empujar el codo hacia afuera contra la pared, sin moverse, y sostener.",
+  [["pared"]], ["hombro"], 1, "hombro", "segundos_lado",
+  [("isometrico-rotacion-externa-pared", "variedad", None)],
+  "Carga el hombro de forma tolerable: es la base para volver a empujar y frenar con los brazos.",
+  "isometric shoulder abduction wall")
+
+R("rotacion-externa-lado", "Rotación externa acostado de lado",
+  "Acostado de lado sobre el hombro sano, codo de arriba a 90° pegado al cuerpo con una toalla debajo. Girar el antebrazo hacia arriba en 3 s y bajarlo en 3 s. Sin peso o con una mancuerna liviana.",
+  [], ["hombro"], 2, "hombro", "reps_lado",
+  [("isometrico-rotacion-externa-pared", "nivel", None), ("elevacion-plano-escapular", "variedad", None)],
+  "Fortalece el manguito rotador con una carga que se puede medir: el hombro tolera mejor los golpes del manubrio y las caídas.",
+  "side lying external rotation", carga=C(["mancuernas"], "una", 0, True))
+
+R("elevacion-plano-escapular", "Elevación en plano escapular",
+  "De pie, brazos un poco adelante del cuerpo y pulgares hacia arriba. Subir hasta la altura del hombro en 3 s y bajar en 3 s. Sin peso o con mancuernas livianas. No pasar de la altura del hombro.",
+  [], ["hombro"], 2, "hombro", "reps",
+  [("isometrico-abduccion-pared", "nivel", None), ("rotacion-externa-lado", "variedad", None)],
+  "Recupera la fuerza del hombro en el rango que usas al manejar, sin cargar por encima de la cabeza.",
+  "scaption exercise shoulder", carga=C(["mancuernas"], "par", 0, True))
+
+R("flexion-pared-plus", "Flexión en la pared con empuje final",
+  "De pie frente a una pared, manos a la altura del pecho. Hacer una flexión corta y, al volver, empujar un poco más para separar los omóplatos. Volver lento.",
+  [["pared"]], ["hombro"], 2, "empuje_horizontal", "reps",
+  [("isometrico-abduccion-pared", "nivel", None)],
+  "Entrena el serrato, que pega el omóplato a las costillas: el hombro queda más estable al apoyarte en el manubrio.",
+  "wall push up plus serratus", prec=["muneca"])
+
+R("rotacion-externa-90-banda", "Rotación externa a 90° con banda",
+  "Banda anclada adelante. Brazo levantado al costado hasta la altura del hombro, codo a 90°. Girar el antebrazo hacia arriba y volver en 3 s.",
+  [["banda_elastica", "polea"]], ["hombro"], 3, "hombro", "reps_lado",
+  [("rotacion-externa-lado", "equipo", None), ("transferencia-peso-cuadrupedia", "variedad", None)],
+  "Último paso antes de cargar normal: control del hombro con el brazo arriba, la posición de muchas caídas.",
+  "external rotation 90 degrees band", tipos=["tendinopatia", "dolor_inespecifico", "otro"])
+
+R("transferencia-peso-cuadrupedia", "Transferencia de peso en cuatro apoyos",
+  "En cuatro apoyos, manos bajo los hombros. Llevar el peso del cuerpo lento hacia adelante, atrás y a los lados sobre las manos, sin dolor, y volver al centro.",
+  [], ["hombro", "muneca"], 3, "hombro", "reps",
+  [("flexion-pared-plus", "nivel", None)],
+  "Acostumbra de nuevo al hombro y la muñeca a sostener el peso del cuerpo con los brazos, como en la posición de ataque.",
+  "quadruped weight shifting wrist shoulder")
+
+# ── Rodilla
+R("isometrico-extension-rodilla", "Isométrico de cuádriceps sentado",
+  "Sentado en una silla, banco o cajón firme, rodilla doblada a unos 60°. Empujar la pierna hacia adelante contra la pata de la silla, el otro pie o una banda, sin moverla, y sostener.",
+  [["silla_firme", "banco", "cajon"]], ["rodilla"], 1, "sentadilla", "segundos_lado",
+  [("sentadilla-espanola-banda", "variedad", None)],
+  "Mantiene fuerte el cuádriceps sin mover la rodilla; suele aliviar el tendón y prepara para absorber impactos.",
+  "isometric knee extension seated")
+
+R("contraccion-cuadriceps-toalla", "Contracción de cuádriceps sobre una toalla",
+  "Sentado o acostado con la pierna estirada y una toalla enrollada bajo la rodilla. Apretar el muslo empujando la rodilla contra la toalla, con la punta del pie hacia arriba, y sostener 5–10 s.",
+  [["toalla"]], ["rodilla"], 1, "sentadilla", "reps_lado",
+  [("isometrico-extension-rodilla", "variedad", None)],
+  "Mantiene despierto el cuádriceps cuando la rodilla todavía no tolera carga: es lo primero que se pierde y lo que más la protege.",
+  "quad set towel knee")
+
+R("sentadilla-espanola-banda", "Sentadilla española isométrica con banda",
+  "Banda gruesa anclada a un poste a la altura de las rodillas y pasada por detrás de ellas. Echarse hacia atrás con el torso erguido y bajar hasta que la rodilla esté doblada unos 60°; sostener.",
+  [["banda_elastica"]], ["rodilla"], 1, "sentadilla", "segundos",
+  [("isometrico-extension-rodilla", "equipo", None)],
+  "Carga el tendón de la rótula en la posición de piernas flexionadas de la bajada, con la rodilla protegida.",
+  "spanish squat isometric band", tipos=["tendinopatia", "dolor_inespecifico", "otro"])
+
+R("extension-terminal-rodilla", "Extensión final de rodilla con banda",
+  "Banda anclada adelante y pasada por detrás de la rodilla. Desde la rodilla un poco doblada, estirarla del todo apretando el muslo, sostener 1 s y volver lento.",
+  [["banda_elastica"]], ["rodilla"], 2, "sentadilla", "reps_lado",
+  [("sentadilla-caja-alta-tempo", "equipo", None)],
+  "Recupera la extensión completa y el control del cuádriceps, que estabiliza la rodilla al pararte sobre los pedales.",
+  "terminal knee extension band")
+
+R("sentadilla-caja-alta-tempo", "Sentadilla lenta a caja alta",
+  "Sentarse en 3 s sobre una silla, banco o cajón alto (rodilla a 90° o menos), tocar sin dejarse caer y pararse en 3 s. Bajar la altura cuando no duela.",
+  [["silla_firme", "banco", "cajon"]], ["rodilla"], 2, "sentadilla", "reps",
+  [("isometrico-extension-rodilla", "nivel", None), ("step-down-lento", "variedad", None)],
+  "Devuelve fuerza de piernas en un rango seguro para la rodilla, la base para sostener la posición baja en la bajada.",
+  "box squat tempo knee rehab", carga=C(PESAS, "una", 0, True))
+
+R("step-down-lento", "Bajada lenta del escalón",
+  "De pie de lado sobre un escalón bajo (10–20 cm). Bajar el talón de la otra pierna en 3 s hasta rozar el piso y volver a subir. Rodilla alineada con el pie.",
+  [["escalon", "cajon"]], ["rodilla"], 2, "unilateral_pierna", "reps_lado",
+  [("sentadilla-caja-alta-tempo", "nivel", None)],
+  "Enseña a frenar con una pierna controlando la rodilla, como al absorber una raíz o un escalón con un pie adelante.",
+  "lateral step down eccentric knee")
+
+R("aterrizaje-escalon-bajo", "Aterrizaje desde un escalón bajo",
+  "Desde un escalón de 15–20 cm, dar un paso al vacío y caer con los dos pies, suave y en silencio, rodillas alineadas y cadera atrás. Quedarse quieto 2 s.",
+  [["escalon", "cajon"]], ["rodilla", "tobillo"], 3, "salto", "reps",
+  [("step-down-lento", "nivel", None)],
+  "Puente hacia los saltos: vuelve a entrenar el aterrizaje, igual que caer de un drop con las piernas.",
+  "drop landing low step technique", tipos=["tendinopatia", "esguince", "desgarro", "contusion", "dolor_inespecifico", "otro"])
+
+# ── Zona lumbar
+R("puente-isometrico", "Puente de glúteo isométrico",
+  "Boca arriba, rodillas dobladas. Subir la cadera hasta alinear rodillas, cadera y hombros, apretando los glúteos sin arquear la espalda baja, y sostener.",
+  [], ["lumbar"], 1, "extension_cadera", "segundos",
+  [("curl-up-mcgill", "variedad", None)],
+  "Activa los glúteos y estabiliza la pelvis con muy poca carga en la espalda: base de la posición de ataque.",
+  "isometric glute bridge hold")
+
+R("curl-up-mcgill", "Curl-up de McGill",
+  "Boca arriba, una rodilla doblada y la otra estirada, manos bajo la espalda baja. Despegar apenas la cabeza y los hombros sin doblar el cuello ni la espalda, sostener 8–10 s y bajar.",
+  [], ["lumbar"], 1, "core_antiextension", "reps",
+  [("puente-isometrico", "variedad", None)],
+  "Fortalece el abdomen sin flexionar la columna: protege la espalda baja en tiradas largas y golpes.",
+  "mcgill curl up", prec=["cuello"])
+
+R("plancha-lateral-rodillas", "Plancha lateral con rodillas apoyadas",
+  "De costado, apoyado en el antebrazo y en las rodillas dobladas. Subir la cadera hasta alinear rodillas, cadera y hombros y sostener.",
+  [], ["lumbar"], 1, "core_lateral", "segundos_lado",
+  [("puente-isometrico", "variedad", None)],
+  "Trabaja los músculos laterales del tronco, que sostienen la espalda al inclinar la bici en curvas.",
+  "side plank knees", prec=["hombro"])
+
+R("bisagra-cadera-pared", "Bisagra de cadera hacia la pared",
+  "De espaldas a una pared, a medio paso de ella. Llevar la cadera atrás hasta tocar la pared con los glúteos, con la espalda recta y las rodillas apenas dobladas; volver apretando los glúteos. Alejarse un poco a medida que mejora.",
+  [["pared"]], ["lumbar"], 2, "bisagra", "reps",
+  [("puente-isometrico", "nivel", None)],
+  "Reaprende a doblarte desde la cadera y no desde la espalda: es la misma bisagra de la posición de ataque.",
+  "hip hinge wall drill")
+
+R("peso-muerto-desde-escalon", "Peso muerto desde un escalón",
+  "Kettlebell o mancuerna sobre un escalón, cajón o banco. Bisagra de cadera con la espalda recta, tomar la pesa y pararse apretando los glúteos. Bajar la altura cuando no haya dolor.",
+  [PESAS, ["escalon", "cajon", "banco"]], ["lumbar"], 3, "bisagra", "reps",
+  [("bisagra-cadera-pared", "equipo", None)],
+  "Vuelve a cargar la bisagra con rango corto: el paso previo al peso muerto completo y a levantar la bici sin miedo.",
+  "kettlebell deadlift elevated block", carga=C(PESAS, "una", 4))
+
+# ── Muñeca
+R("isometrico-muneca", "Isométrico de muñeca con la otra mano",
+  "Antebrazo apoyado en una mesa o en el muslo, muñeca recta. Empujar la mano hacia arriba contra la otra mano, sin moverla, y sostener; después hacia abajo.",
+  [], ["muneca"], 1, "agarre", "segundos_lado",
+  [("prono-supinacion-palo", "variedad", None)],
+  "Mantiene activo el antebrazo sin mover la muñeca: prepara para volver a agarrar el manubrio con fuerza.",
+  "isometric wrist extension flexion")
+
+R("agarre-toalla-suave", "Agarre suave de una toalla enrollada",
+  "Sostener una toalla enrollada y apretarla con la mano a mitad de fuerza, con la muñeca recta, sin dolor. Sostener y soltar.",
+  [["toalla"]], ["muneca"], 1, "agarre", "segundos_lado",
+  [("isometrico-muneca", "variedad", None)],
+  "Mantiene la fuerza de agarre con poca carga en la muñeca, para no perderla mientras se recupera.",
+  "isometric grip towel squeeze")
+
+R("prono-supinacion-palo", "Giro de antebrazo con palo",
+  "Antebrazo apoyado, sostener un palo, un martillo o una mancuerna de un extremo. Girar la palma hacia arriba y hacia abajo en 3 s cada vez. Tomarlo más lejos del extremo pesado lo hace más difícil.",
+  [["palo", "mancuernas"]], ["muneca"], 2, "agarre", "reps_lado",
+  [("isometrico-muneca", "equipo", None), ("extension-muneca-lenta", "variedad", None)],
+  "Fortalece el giro del antebrazo, que controla el manubrio cuando la rueda delantera se desvía.",
+  "forearm pronation supination hammer")
+
+R("extension-muneca-lenta", "Extensión de muñeca lenta",
+  "Antebrazo apoyado con la mano afuera, palma hacia abajo. Subir la mano con ayuda de la otra y bajarla sola en 3–4 s, con una mancuerna liviana o una banda pisada.",
+  [["mancuernas", "banda_elastica"]], ["muneca"], 2, "agarre", "reps_lado",
+  [("isometrico-muneca", "equipo", None)],
+  "Fortalece los extensores del antebrazo, los que más sufren con el agarre y la vibración del manubrio.",
+  "eccentric wrist extension", carga=C(["mancuernas"], "una", 0, True))
+
+# ── Tobillo
+R("isometrico-tobillo-pared", "Isométrico de tobillo contra la pared",
+  "Sentado o de pie, borde externo del pie contra una pared: empujar hacia afuera sin moverlo y sostener. Después, borde interno contra un mueble o el otro pie.",
+  [["pared"]], ["tobillo"], 1, "tobillo", "segundos_lado",
+  [("alfabeto-tobillo", "variedad", None)],
+  "Activa los músculos que estabilizan el tobillo sin moverlo, el primer paso para volver a apoyar firme en los pedales.",
+  "isometric ankle eversion inversion")
+
+R("alfabeto-tobillo", "Alfabeto con el tobillo",
+  "Sentado con la pierna estirada, dibujar con el pie las letras del abecedario, con movimiento amplio y sin dolor.",
+  [], ["tobillo"], 1, "tobillo", "reps_lado",
+  [("isometrico-tobillo-pared", "variedad", None)],
+  "Recupera el movimiento del tobillo en todas las direcciones, necesario para acompañar la bici con los pies.",
+  "ankle alphabet exercise", focos=("prevencion", "movilidad"))
+
+R("elevacion-talones-lenta", "Elevación de talones con dos pies, lenta",
+  "De pie con las manos en una pared, subir en puntas de pie en 2 s, sostener 1 s y bajar en 3 s. Pasar más peso a la pierna afectada a medida que mejora.",
+  [["pared"]], ["tobillo"], 2, "tobillo", "reps",
+  [("isometrico-tobillo-pared", "nivel", None)],
+  "Devuelve fuerza a la pantorrilla y al tendón de Aquiles, que amortiguan cada impacto con los talones bajos.",
+  "slow double leg calf raise")
+
+R("equilibrio-unipodal-apoyo", "Equilibrio en un pie con apoyo cerca",
+  "Parado en un pie junto a una pared o una silla, rodilla apenas doblada; tocar el apoyo solo si hace falta. Cuando sea fácil, cerrar los ojos o girar la cabeza.",
+  [["pared", "silla_firme"]], ["tobillo"], 2, "equilibrio", "segundos_lado",
+  [("isometrico-tobillo-pared", "nivel", None)],
+  "Reentrena el equilibrio del tobillo, que corrige solo cuando el pie se mueve en el pedal en terreno roto.",
+  "single leg balance ankle rehab", focos=("prevencion", "tecnica"))
+
+# ── Cuello
+R("flexion-craneocervical", "Flexión cráneo-cervical acostado",
+  "Boca arriba con una toalla doblada bajo la cabeza. Hacer un «sí» muy pequeño metiendo el mentón, sin despegar la cabeza, y sostener 10 s.",
+  [], ["cuello"], 1, "cuello", "reps",
+  [("retraccion-cervical", "variedad", None)],
+  "Activa los músculos profundos del cuello, que sostienen la cabeza y el casco en las bajadas largas.",
+  "craniocervical flexion exercise", tipos=TIPOS_SIN_CIRUGIA)
+
+
 # ───────────────────────── SALIDA ─────────────────────────
 ENUMS = {
     "ambientes": {"gimnasio": "Gimnasio completo", "casa": "Casa con poco equipo", "sin_equipo": "Sin equipo", "exterior": "Exterior"},
@@ -975,6 +1205,10 @@ ENUMS = {
     "tiposDosis": {"reps": "repeticiones", "reps_lado": "repeticiones por lado", "segundos": "segundos", "segundos_lado": "segundos por lado", "metros": "metros", "intervalos": "intervalos (trabajo/pausa)"},
     "modosCarga": {"par": "dos pesas iguales", "una": "una pesa", "barra": "barra + discos", "maquina": "máquina (sin tope)"},
     "motivosAlternativa": {"equipo": "Requiere menos equipo", "lesion": "Evita la zona indicada", "nivel": "Versión más fácil", "variedad": "Variante equivalente"},
+    "tiposLesion": {"tendinopatia": "Tendinopatía o tendinitis", "esguince": "Esguince", "desgarro": "Desgarro o distensión muscular", "contusion": "Golpe o contusión",
+                    "postoperatorio": "Después de una cirugía", "fractura": "Fractura", "luxacion": "Luxación (se salió la articulación)",
+                    "dolor_inespecifico": "Dolor sin causa clara o no sé", "otro": "Otro"},
+    "fasesReadaptacion": {"1": "Isométricos y control", "2": "Fuerza lenta", "3": "Retorno"},
 }
 
 REGION_PATRON = {
@@ -988,7 +1222,7 @@ if __name__ == "__main__":
     if DIFS:
         print("Diferencias de ambientes respecto de v1 (revisar):")
         for d in DIFS: print(" -", d)
-    out = {"version": "2.0.0", "idioma": "es", "enums": ENUMS, "equipo": EQUIPO, "atajos": ATAJOS,
+    out = {"version": "3.0.0", "idioma": "es", "enums": ENUMS, "equipo": EQUIPO, "atajos": ATAJOS,
            "regionPatron": REGION_PATRON, "ejercicios": EX}
     with open("ejercicios.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)

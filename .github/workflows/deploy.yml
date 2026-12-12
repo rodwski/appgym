@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: python3 tools/validar_biblioteca.py src/data/ejercicios.json
+      - run: python3 ../../tools/simular.py --v3
+        working-directory: src/data
       - run: npm run lint
       - run: npm test
       - run: npm run build

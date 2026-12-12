@@ -6,6 +6,26 @@ export type FocoEjercicio = 'fuerza' | 'potencia' | 'resistencia' | 'movilidad' 
 export type BloqueEjercicio = Exclude<BloqueEspacio, 'circuito'>
 export type TipoDosis = 'reps' | 'reps_lado' | 'segundos' | 'segundos_lado' | 'metros' | 'intervalos'
 
+export type TipoLesion =
+  | 'tendinopatia'
+  | 'esguince'
+  | 'desgarro'
+  | 'contusion'
+  | 'postoperatorio'
+  | 'fractura'
+  | 'luxacion'
+  | 'dolor_inespecifico'
+  | 'otro'
+
+/** Reglas v3 §1.6: ejercicio de readaptación (solo bloque de readaptación o agregado a mano). */
+export interface Readaptacion {
+  zonas: Zona[]
+  tipos: TipoLesion[]
+  /** Grados de lesión en que se usa (fase 1–2: G1 y G2; fase 3: G0 y G1). */
+  grados: number[]
+  fase: 1 | 2 | 3
+}
+
 export interface Alternativa {
   id: string
   motivo: 'equipo' | 'lesion' | 'nivel' | 'variedad'
@@ -33,6 +53,8 @@ export interface Ejercicio {
   precauciones: Zona[]
   alternativas: Alternativa[]
   progresaA: string | null
+  /** null = ejercicio normal. Con valor, el motor no lo elige para los espacios de las plantillas. */
+  readaptacion: Readaptacion | null
   utilidadMtb: string
   video: string | null
   busquedaVideo: string
@@ -48,7 +70,7 @@ export interface Espacio {
 
 export type Region = 'superior' | 'inferior' | 'core' | 'general'
 
-export const EJERCICIOS: readonly Ejercicio[] = datosEjercicios.ejercicios as Ejercicio[]
+export const EJERCICIOS: readonly Ejercicio[] = datosEjercicios.ejercicios as unknown as Ejercicio[]
 export const PLANTILLAS: Record<CodigoPlantilla, Espacio[]> = datosPlantillas as Record<CodigoPlantilla, Espacio[]>
 export const ETIQUETAS = datosEjercicios.enums
 export const REGION_PATRON: Record<string, Region> = Object.fromEntries(

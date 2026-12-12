@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "3.0.0",
   "idioma": "es",
   "enums": {
     "ambientes": {
@@ -57,6 +57,22 @@
       "lesion": "Evita la zona indicada",
       "nivel": "Versión más fácil",
       "variedad": "Variante equivalente"
+    },
+    "tiposLesion": {
+      "tendinopatia": "Tendinopatía o tendinitis",
+      "esguince": "Esguince",
+      "desgarro": "Desgarro o distensión muscular",
+      "contusion": "Golpe o contusión",
+      "postoperatorio": "Después de una cirugía",
+      "fractura": "Fractura",
+      "luxacion": "Luxación (se salió la articulación)",
+      "dolor_inespecifico": "Dolor sin causa clara o no sé",
+      "otro": "Otro"
+    },
+    "fasesReadaptacion": {
+      "1": "Isométricos y control",
+      "2": "Fuerza lenta",
+      "3": "Retorno"
     }
   },
   "equipo": {
@@ -468,6 +484,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Base de fuerza de piernas para absorber impactos y sostener la posición baja en descensos largos sin que las piernas se quemen.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=sentadilla+trasera+con+barra+t%C3%A9cnica"
@@ -526,6 +543,7 @@
         }
       ],
       "progresaA": "sentadilla-trasera-barra",
+      "readaptacion": null,
       "utilidadMtb": "Enseña a bajar el centro de gravedad con el torso estable, igual que al cargar peso en los pedales en una zona rota.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=sentadilla+goblet+t%C3%A9cnica"
@@ -579,6 +597,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Permite cargar las piernas con menos exigencia de espalda; útil para ganar fuerza de empuje en saltos y compresiones.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=prensa+de+piernas+t%C3%A9cnica+correcta"
@@ -644,6 +663,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Corrige diferencias entre piernas (pie adelantado vs. atrasado en los pedales) y da estabilidad de cadera al absorber golpes.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=sentadilla+b%C3%BAlgara+mancuernas+t%C3%A9cnica"
@@ -698,6 +718,7 @@
         }
       ],
       "progresaA": "sentadilla-bulgara-mancuernas",
+      "readaptacion": null,
       "utilidadMtb": "Fuerza y resistencia de una pierna con equipo cero; mantiene la estabilidad de rodilla en aterrizajes desparejos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=sentadilla+b%C3%BAlgara+peso+corporal"
@@ -755,6 +776,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Transfiere directo a empujar la bici en tramos de subida a pie y a extender la pierna con fuerza para pasar obstáculos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=step+up+caj%C3%B3n+t%C3%A9cnica"
@@ -803,6 +825,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Es más amable con la rodilla que la zancada hacia adelante y trabaja el control de la pierna en posiciones asimétricas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=zancada+hacia+atr%C3%A1s+t%C3%A9cnica"
@@ -863,6 +886,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "La bisagra de cadera es la posición de ataque: glúteos e isquios fuertes sostienen el tronco sobre la bici sin cargar la espalda.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=peso+muerto+rumano+barra+t%C3%A9cnica"
@@ -918,6 +942,7 @@
         }
       ],
       "progresaA": "peso-muerto-rumano-barra",
+      "readaptacion": null,
       "utilidadMtb": "Fortalece la cadena posterior que mantiene la posición de ataque en descensos largos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=peso+muerto+rumano+mancuernas"
@@ -976,6 +1001,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Fuerza de cadera más equilibrio: el mismo control que necesitas al apoyar un pie en una curva cerrada o al bajar de la bici en terreno roto.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=peso+muerto+una+pierna+kettlebell"
@@ -1015,6 +1041,7 @@
         }
       ],
       "progresaA": "peso-muerto-unilateral-kb",
+      "readaptacion": null,
       "utilidadMtb": "Activa glúteo e isquio y entrena el equilibrio antes de la sesión; buena entrada en calor para el gesto de bisagra.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=peso+muerto+una+pierna+peso+corporal"
@@ -1069,6 +1096,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Glúteos fuertes empujan el pedal y estabilizan la pelvis cuando la bici se mueve debajo tuyo.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=hip+thrust+barra+t%C3%A9cnica"
@@ -1113,6 +1141,7 @@
         }
       ],
       "progresaA": "hip-thrust-barra",
+      "readaptacion": null,
       "utilidadMtb": "Trabaja el glúteo sin cargar la rodilla ni la espalda: buen reemplazo cuando hay molestias y base para la estabilidad de pelvis.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=puente+gl%C3%BAteo+una+pierna"
@@ -1166,6 +1195,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Isquiotibiales fuertes en alargamiento protegen la rodilla y el muslo en aterrizajes y en el pedaleo explosivo.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=nordic+curl+progresi%C3%B3n"
@@ -1217,6 +1247,7 @@
         }
       ],
       "progresaA": "nordic-curl",
+      "readaptacion": null,
       "utilidadMtb": "Fortalece los isquios sin equipo; equilibra el dominio de cuádriceps típico del ciclismo.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=curl+femoral+deslizante+toalla"
@@ -1264,6 +1295,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Simula el ardor de cuádriceps de un descenso largo: entrena a sostener la posición baja con las piernas cansadas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=sentadilla+isom%C3%A9trica+pared"
@@ -1302,6 +1334,7 @@
         }
       ],
       "progresaA": "sentadilla-goblet",
+      "readaptacion": null,
       "utilidadMtb": "Entrada en calor del patrón de sentadilla y trabajo de resistencia muscular de piernas sin equipo.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=sentadilla+peso+corporal+t%C3%A9cnica"
@@ -1355,6 +1388,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Pantorrillas y tendón de Aquiles fuertes amortiguan impactos con talón abajo y protegen el tobillo al poner el pie en el suelo.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=elevaci%C3%B3n+de+talones+una+pierna+escal%C3%B3n"
@@ -1404,6 +1438,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Aductores fuertes aprietan la bici con las piernas y bajan el riesgo de tirones en caídas o al sacar el pie.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=copenhagen+plank+progresi%C3%B3n"
@@ -1444,6 +1479,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Activa el glúteo medio que mantiene las rodillas alineadas al absorber impactos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=caminata+lateral+banda+gl%C3%BAteo+medio"
@@ -1478,6 +1514,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Activación de glúteo medio para estabilidad de cadera y rodilla, sin equipo.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=clamshell+ejercicio+gl%C3%BAteo+medio"
@@ -1530,6 +1567,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Potencia de piernas sin impacto ni fase excéntrica: carga mucho y deja poco dolor muscular antes de un día en bici.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=empuje+de+trineo+t%C3%A9cnica"
@@ -1586,6 +1624,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Potencia de piernas para bunny hops, sacar la bici en escalones y acelerar en la salida de curvas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=box+jump+t%C3%A9cnica+aterrizaje"
@@ -1632,6 +1671,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Explosividad de piernas sin equipo para pops, saltos y sprints cortos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=jump+squat+t%C3%A9cnica"
@@ -1686,6 +1726,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Extensión explosiva de cadera, el mismo gesto que proyecta la bici hacia adelante en un salto o un doble.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=salto+largo+pies+juntos+t%C3%A9cnica"
@@ -1731,6 +1772,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Potencia y control lateral: cambios de dirección, inclinar la bici en curvas y recuperar el equilibrio.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=skater+jumps+t%C3%A9cnica"
@@ -1771,6 +1813,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Rigidez y reactividad del tobillo: absorber y devolver energía en raíces y piedras con el pie en el pedal.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=pogo+jumps+tobillo"
@@ -1826,6 +1869,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Potencia de cadera y resistencia de la espalda en posición de ataque; el gesto se parece al empuje de cadera de un pump.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=kettlebell+swing+t%C3%A9cnica"
@@ -1880,6 +1924,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Empuje explosivo de brazos para frenar la bici con el cuerpo, pasar el manubrio sobre un obstáculo y recuperar tras un golpe.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=medicine+ball+chest+pass"
@@ -1923,6 +1968,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Potencia de tren superior para levantar el frente y absorber caídas con los brazos sin colapsar.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=plyometric+push+up+t%C3%A9cnica"
@@ -1970,6 +2016,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Potencia anaeróbica corta, la misma que necesitas en un sprint de salida o en un repecho de una etapa de enduro.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=hill+sprints+t%C3%A9cnica"
@@ -2027,6 +2074,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Técnica directa: pasar raíces, troncos y escalones sin tocar, con coordinación de cadera y brazos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=bunny+hop+mtb+tutorial+espa%C3%B1ol"
@@ -2087,6 +2135,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Dorsales y agarre fuertes para tirar de la bici en saltos y sostener el manubrio en tramos bacheados largos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=dominadas+t%C3%A9cnica+correcta"
@@ -2138,6 +2187,7 @@
         }
       ],
       "progresaA": "dominadas",
+      "readaptacion": null,
       "utilidadMtb": "Versión regulable de la dominada para construir fuerza de tirón.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=jal%C3%B3n+al+pecho+polea+t%C3%A9cnica"
@@ -2197,6 +2247,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Tirón horizontal para mover la bici debajo tuyo (pump, manual) y mantener los hombros estables.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=remo+mancuerna+un+brazo+t%C3%A9cnica"
@@ -2244,6 +2295,7 @@
         }
       ],
       "progresaA": "dominadas",
+      "readaptacion": null,
       "utilidadMtb": "Tirón con peso corporal y estabilidad de tronco: espalda y brazos que aguantan una tirada completa sin fatigarse.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=remo+invertido+peso+corporal"
@@ -2302,6 +2354,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Pecho y tríceps fuertes para absorber caídas con los brazos y empujar la bici en compresiones.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=press+banca+mancuernas+t%C3%A9cnica"
@@ -2342,6 +2395,7 @@
         }
       ],
       "progresaA": "flexion-explosiva",
+      "readaptacion": null,
       "utilidadMtb": "Empuje y estabilidad de hombro con el tronco firme: la base de la posición de brazos en la bici.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=flexiones+t%C3%A9cnica+correcta"
@@ -2393,6 +2447,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Empuje por encima del pecho con trayectoria más cómoda para el hombro que el press militar.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=landmine+press+un+brazo"
@@ -2456,6 +2511,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Hombros fuertes y estables para sostener el cuerpo en caídas y controlar la bici al levantar el frente.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=press+militar+mancuernas+t%C3%A9cnica"
@@ -2508,6 +2564,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Agarre y tronco firmes: menos 'arm pump' y más control del manubrio en descensos largos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=farmer+walk+t%C3%A9cnica"
@@ -2559,6 +2616,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Estabilidad lateral del tronco para no 'romperse' de costado en curvas y peraltes.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=suitcase+carry"
@@ -2608,6 +2666,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Resistencia de agarre para aguantar tiradas largas sin que se cansen los antebrazos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=dead+hang+barra+agarre"
@@ -2651,6 +2710,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Agarre y antebrazos sin equipo; ayuda contra la fatiga de manos en bajadas con frenadas largas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=towel+wring+grip+exercise"
@@ -2699,6 +2759,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Antebrazos resistentes para frenar y sostener el manubrio en terreno roto.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=wrist+curl+extensi%C3%B3n+mu%C3%B1eca+mancuerna"
@@ -2738,6 +2799,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Tronco rígido para transmitir fuerza entre piernas y brazos y no perder la posición en golpes.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=plancha+abdominal+t%C3%A9cnica"
@@ -2776,6 +2838,7 @@
         }
       ],
       "progresaA": "copenhagen-plank",
+      "readaptacion": null,
       "utilidadMtb": "Estabilidad lateral para inclinar la bici en curvas manteniendo el cuerpo centrado.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=plancha+lateral+t%C3%A9cnica"
@@ -2811,6 +2874,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Control del tronco con brazos y piernas moviéndose de forma independiente, como en la bici sobre terreno irregular.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=dead+bug+ejercicio+t%C3%A9cnica"
@@ -2849,6 +2913,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Estabilidad de espalda baja; activación útil para quien tiene molestias lumbares después de tiradas largas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=bird+dog+ejercicio"
@@ -2901,6 +2966,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Resistir rotaciones: mantener el tronco estable cuando la rueda delantera se desvía por una piedra.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=pallof+press+banda"
@@ -2952,6 +3018,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Core muy fuerte en extensión: sostener el cuerpo al estirar los brazos en bajadas empinadas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=rueda+abdominal+t%C3%A9cnica"
@@ -2993,6 +3060,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Estabilidad de hombro y tronco con apoyo en manos, como cuando sueltas una mano del manubrio.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=plank+shoulder+taps"
@@ -3035,6 +3103,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Equilibra la postura encorvada de la bici y protege el hombro ante caídas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=face+pull+banda+t%C3%A9cnica"
@@ -3077,6 +3146,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Fortalece el manguito rotador, los músculos que estabilizan el hombro en impactos y caídas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=rotaci%C3%B3n+externa+hombro+banda"
@@ -3115,6 +3185,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Activa la parte alta de la espalda y las escápulas para mantener los hombros atrás en la posición de ataque.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=Y+T+W+ejercicio+esc%C3%A1pulas"
@@ -3152,6 +3223,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Compensa la cabeza adelantada del ciclista y alivia la carga de cuello con casco y mirada al frente.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=chin+tuck+retracci%C3%B3n+cervical"
@@ -3190,6 +3262,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Cuello fuerte para sostener el casco integral en DH y tolerar mejor los golpes.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=isometric+neck+exercises+hand"
@@ -3226,6 +3299,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Cadera móvil para cargar la bici en curvas y bajar el cuerpo sin que la espalda compense.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=90+90+hip+mobility"
@@ -3264,6 +3338,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Contrarresta horas sentado y pedaleando con cadera cerrada; ayuda a extender la cadera en la posición de ataque.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=estiramiento+psoas+flexores+cadera"
@@ -3301,6 +3376,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Espalda alta móvil para girar el torso y mirar la salida de la curva sin forzar cuello ni lumbar.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=open+book+thoracic+mobility"
@@ -3346,6 +3422,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Tobillo móvil para bajar talones en la posición de ataque y absorber mejor en la parte baja del recorrido.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=knee+to+wall+ankle+mobility"
@@ -3384,6 +3461,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Movilidad suave de columna para descargar la espalda después de pedalear o de un día de descenso.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=cat+camel+ejercicio"
@@ -3423,6 +3501,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Movilidad de cadera y tobillo combinada para bajar el cuerpo cerca de la bici en tramos empinados.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=deep+squat+hold+mobility"
@@ -3462,6 +3541,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Entrada en calor completa: cadera, isquios y espalda alta en un solo movimiento.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=worlds+greatest+stretch"
@@ -3509,6 +3589,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Hombros móviles para manejar con codos abiertos y moverse sobre la bici sin tensión.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=shoulder+dislocates+banda+palo"
@@ -3547,6 +3628,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Ayuda a sentir menos rigidez después de una sesión dura o una salida larga.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=foam+roller+rutina+piernas"
@@ -3596,6 +3678,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Fuerza y movilidad lateral para desplazar el peso de lado a lado en curvas y contrapendientes.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=cossack+squat+t%C3%A9cnica"
@@ -3637,6 +3720,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Capacidad de repetir esfuerzos de alta intensidad, como los sprints y repechos dentro de una etapa.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=intervalos+rodillo+bicicleta+HIIT"
@@ -3682,6 +3766,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Acondicionamiento de cuerpo completo, piernas, espalda y agarre a la vez, como en una bajada exigente.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=remo+erg%C3%B3metro+t%C3%A9cnica"
@@ -3729,6 +3814,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Resistencia general y capacidad de levantarse rápido; sube pulsaciones sin equipo.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=burpee+t%C3%A9cnica+correcta"
@@ -3773,6 +3859,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Acondicionamiento con tronco firme y apoyo de brazos, parecido a sostener la bici mientras las piernas trabajan.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=mountain+climbers+ejercicio"
@@ -3821,6 +3908,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Resistencia de piernas y pulmón, útil cuando hay que empujar o cargar la bici en subidas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=stair+climbing+workout+intervalos"
@@ -3862,6 +3950,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Coordinación de brazos y piernas con el tronco firme; hombros resistentes para sostener el peso sobre el manubrio.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=bear+crawl+ejercicio"
@@ -3908,6 +3997,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Es la postura base del descenso: entrena a sostenerla con buena alineación cuando las piernas ya están cansadas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=posici%C3%B3n+de+ataque+mtb+ejercicio"
@@ -3947,6 +4037,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Propiocepción de tobillo y rodilla para apoyar el pie en terreno irregular y reaccionar a desequilibrios.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=star+excursion+balance+exercise"
@@ -3990,6 +4081,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Enseña la bisagra que define una buena posición de ataque: cadera atrás y espalda neutra.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=hip+hinge+dowel+drill"
@@ -4031,6 +4123,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Control fino de equilibrio y freno a baja velocidad para curvas cerradas y pasos técnicos lentos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=track+stand+mtb+tutorial"
@@ -4082,6 +4175,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Técnica para pasar compresiones, escalones y raíces sin clavar la rueda delantera.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=manual+mtb+tutorial+espa%C3%B1ol"
@@ -4126,6 +4220,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Mejora la inclinación bici-cuerpo, la mirada y el freno antes de la curva.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=mtb+cornering+drills+conos"
@@ -4173,6 +4268,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Generar velocidad con el cuerpo en los descensos y resistencia específica de brazos y piernas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=pump+track+t%C3%A9cnica+mtb"
@@ -4219,6 +4315,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Tirón horizontal con poco equipo: espalda alta resistente para sostener la posición de ataque y no encorvarse al final de una bajada larga.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=remo+con+banda+el%C3%A1stica+de+pie"
@@ -4265,6 +4362,7 @@
         }
       ],
       "progresaA": "dominadas",
+      "readaptacion": null,
       "utilidadMtb": "Tirón vertical sin barra ni polea: dorsales que ayudan a tirar de la bici en saltos y a sostener el manubrio en terreno roto.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=jal%C3%B3n+al+pecho+con+banda+el%C3%A1stica"
@@ -4314,6 +4412,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Empuje por encima de la cabeza sin pesas: hombros fuertes para sostener el cuerpo en caídas y al levantar el frente de la bici.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=pike+push+up+t%C3%A9cnica"
@@ -4367,6 +4466,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Fortalece el antebrazo y el bíceps en agarre neutro, el mismo del manubrio: ayuda contra el 'arm pump' en descensos largos.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=curl+martillo+mancuernas+t%C3%A9cnica"
@@ -4417,6 +4517,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Tirón horizontal regulable para construir espalda y agarre que mueven la bici debajo tuyo en pumps y manuales.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=remo+sentado+polea+t%C3%A9cnica"
@@ -4461,6 +4562,7 @@
         }
       ],
       "progresaA": "nordic-curl",
+      "readaptacion": null,
       "utilidadMtb": "Isquiotibiales fuertes y estables que protegen la rodilla en aterrizajes y equilibran el dominio de cuádriceps del ciclista.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=curl+femoral+TRX"
@@ -4508,6 +4610,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Core firme con los brazos extendidos, como al sostener la bici en una bajada empinada con el peso atrás.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=TRX+fallout+core"
@@ -4574,6 +4677,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Estabilidad de hombro y tronco en todas las posiciones; entrena a levantarse con control, como después de una caída.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=turkish+get+up+t%C3%A9cnica"
@@ -4624,6 +4728,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Cuádriceps fuertes sin fase excéntrica ni impacto: amable con la rodilla y deja poco dolor muscular antes de un día en bici.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=arrastre+trineo+hacia+atr%C3%A1s"
@@ -4664,6 +4769,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Fuerza de dedos y pulgar para frenar con un dedo y no soltar el manubrio cuando la mano está cansada.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=plate+pinch+grip"
@@ -4722,6 +4828,7 @@
         }
       ],
       "progresaA": "flexiones",
+      "readaptacion": null,
       "utilidadMtb": "Versión regulable de la flexión para construir empuje y estabilidad de hombro antes de pasar a flexiones completas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=flexiones+inclinadas+manos+elevadas"
@@ -4778,6 +4885,7 @@
         }
       ],
       "progresaA": null,
+      "readaptacion": null,
       "utilidadMtb": "Más carga de pecho y hombro sin pesas: empuje fuerte para absorber caídas y sostener el frente en bajadas empinadas.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=flexiones+pies+elevados+t%C3%A9cnica"
@@ -4828,9 +4936,1704 @@
         }
       ],
       "progresaA": "flexion-explosiva",
+      "readaptacion": null,
       "utilidadMtb": "Primer paso de la potencia de brazos: frenar y devolver el empuje, como al absorber un golpe en el manubrio y recuperar la posición.",
       "video": null,
       "busquedaVideo": "https://www.youtube.com/results?search_query=wall+push+off+explosive"
+    },
+    {
+      "id": "isometrico-rotacion-externa-pared",
+      "nombre": "Isométrico de rotación externa contra la pared",
+      "descripcion": "De costado a una pared, codo doblado a 90° y pegado al cuerpo (con una toalla enrollada entre el codo y el costado). Empujar el dorso de la mano contra la pared hacia afuera, sin moverse, y sostener.",
+      "equipo": [
+        "pared"
+      ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "hombro",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-abduccion-pared",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "hombro"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Activa el manguito rotador sin mover el hombro: suele calmarlo y lo prepara para sostener el manubrio en zonas rotas.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=isometric+shoulder+external+rotation+wall"
+    },
+    {
+      "id": "isometrico-abduccion-pared",
+      "nombre": "Isométrico de abducción contra la pared",
+      "descripcion": "De costado a una pared, codo doblado a 90° y pegado al cuerpo. Empujar el codo hacia afuera contra la pared, sin moverse, y sostener.",
+      "equipo": [
+        "pared"
+      ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "hombro",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-rotacion-externa-pared",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "hombro"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Carga el hombro de forma tolerable: es la base para volver a empujar y frenar con los brazos.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=isometric+shoulder+abduction+wall"
+    },
+    {
+      "id": "rotacion-externa-lado",
+      "nombre": "Rotación externa acostado de lado",
+      "descripcion": "Acostado de lado sobre el hombro sano, codo de arriba a 90° pegado al cuerpo con una toalla debajo. Girar el antebrazo hacia arriba en 3 s y bajarlo en 3 s. Sin peso o con una mancuerna liviana.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": {
+        "piezas": [
+          "mancuernas"
+        ],
+        "modo": "una",
+        "minKg": 0,
+        "opcional": true
+      },
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "hombro",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps_lado",
+      "cargable": true,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-rotacion-externa-pared",
+          "motivo": "nivel"
+        },
+        {
+          "id": "elevacion-plano-escapular",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "hombro"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Fortalece el manguito rotador con una carga que se puede medir: el hombro tolera mejor los golpes del manubrio y las caídas.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=side+lying+external+rotation"
+    },
+    {
+      "id": "elevacion-plano-escapular",
+      "nombre": "Elevación en plano escapular",
+      "descripcion": "De pie, brazos un poco adelante del cuerpo y pulgares hacia arriba. Subir hasta la altura del hombro en 3 s y bajar en 3 s. Sin peso o con mancuernas livianas. No pasar de la altura del hombro.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": {
+        "piezas": [
+          "mancuernas"
+        ],
+        "modo": "par",
+        "minKg": 0,
+        "opcional": true
+      },
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "hombro",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": true,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-abduccion-pared",
+          "motivo": "nivel"
+        },
+        {
+          "id": "rotacion-externa-lado",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "hombro"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Recupera la fuerza del hombro en el rango que usas al manejar, sin cargar por encima de la cabeza.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=scaption+exercise+shoulder"
+    },
+    {
+      "id": "flexion-pared-plus",
+      "nombre": "Flexión en la pared con empuje final",
+      "descripcion": "De pie frente a una pared, manos a la altura del pecho. Hacer una flexión corta y, al volver, empujar un poco más para separar los omóplatos. Volver lento.",
+      "equipo": [
+        "pared"
+      ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "empuje_horizontal",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "muneca"
+      ],
+      "alternativas": [
+        {
+          "id": "isometrico-abduccion-pared",
+          "motivo": "nivel"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "hombro"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Entrena el serrato, que pega el omóplato a las costillas: el hombro queda más estable al apoyarte en el manubrio.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=wall+push+up+plus+serratus"
+    },
+    {
+      "id": "rotacion-externa-90-banda",
+      "nombre": "Rotación externa a 90° con banda",
+      "descripcion": "Banda anclada adelante. Brazo levantado al costado hasta la altura del hombro, codo a 90°. Girar el antebrazo hacia arriba y volver en 3 s.",
+      "equipo": [
+        "banda_elastica",
+        "polea"
+      ],
+      "equipoReq": [
+        [
+          "banda_elastica",
+          "polea"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "hombro",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "hombro"
+      ],
+      "alternativas": [
+        {
+          "id": "rotacion-externa-lado",
+          "motivo": "equipo"
+        },
+        {
+          "id": "transferencia-peso-cuadrupedia",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "hombro"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          0,
+          1
+        ],
+        "fase": 3
+      },
+      "utilidadMtb": "Último paso antes de cargar normal: control del hombro con el brazo arriba, la posición de muchas caídas.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=external+rotation+90+degrees+band"
+    },
+    {
+      "id": "transferencia-peso-cuadrupedia",
+      "nombre": "Transferencia de peso en cuatro apoyos",
+      "descripcion": "En cuatro apoyos, manos bajo los hombros. Llevar el peso del cuerpo lento hacia adelante, atrás y a los lados sobre las manos, sin dolor, y volver al centro.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "hombro",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "hombro",
+        "muneca"
+      ],
+      "alternativas": [
+        {
+          "id": "flexion-pared-plus",
+          "motivo": "nivel"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "hombro",
+          "muneca"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          0,
+          1
+        ],
+        "fase": 3
+      },
+      "utilidadMtb": "Acostumbra de nuevo al hombro y la muñeca a sostener el peso del cuerpo con los brazos, como en la posición de ataque.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=quadruped+weight+shifting+wrist+shoulder"
+    },
+    {
+      "id": "isometrico-extension-rodilla",
+      "nombre": "Isométrico de cuádriceps sentado",
+      "descripcion": "Sentado en una silla, banco o cajón firme, rodilla doblada a unos 60°. Empujar la pierna hacia adelante contra la pata de la silla, el otro pie o una banda, sin moverla, y sostener.",
+      "equipo": [
+        "silla_firme",
+        "banco",
+        "cajon"
+      ],
+      "equipoReq": [
+        [
+          "silla_firme",
+          "banco",
+          "cajon"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "sentadilla",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "sentadilla-espanola-banda",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "rodilla"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Mantiene fuerte el cuádriceps sin mover la rodilla; suele aliviar el tendón y prepara para absorber impactos.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=isometric+knee+extension+seated"
+    },
+    {
+      "id": "contraccion-cuadriceps-toalla",
+      "nombre": "Contracción de cuádriceps sobre una toalla",
+      "descripcion": "Sentado o acostado con la pierna estirada y una toalla enrollada bajo la rodilla. Apretar el muslo empujando la rodilla contra la toalla, con la punta del pie hacia arriba, y sostener 5–10 s.",
+      "equipo": [
+        "toalla"
+      ],
+      "equipoReq": [
+        [
+          "toalla"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "sentadilla",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-extension-rodilla",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "rodilla"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Mantiene despierto el cuádriceps cuando la rodilla todavía no tolera carga: es lo primero que se pierde y lo que más la protege.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=quad+set+towel+knee"
+    },
+    {
+      "id": "sentadilla-espanola-banda",
+      "nombre": "Sentadilla española isométrica con banda",
+      "descripcion": "Banda gruesa anclada a un poste a la altura de las rodillas y pasada por detrás de ellas. Echarse hacia atrás con el torso erguido y bajar hasta que la rodilla esté doblada unos 60°; sostener.",
+      "equipo": [
+        "banda_elastica"
+      ],
+      "equipoReq": [
+        [
+          "banda_elastica"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "sentadilla",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-extension-rodilla",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "rodilla"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Carga el tendón de la rótula en la posición de piernas flexionadas de la bajada, con la rodilla protegida.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=spanish+squat+isometric+band"
+    },
+    {
+      "id": "extension-terminal-rodilla",
+      "nombre": "Extensión final de rodilla con banda",
+      "descripcion": "Banda anclada adelante y pasada por detrás de la rodilla. Desde la rodilla un poco doblada, estirarla del todo apretando el muslo, sostener 1 s y volver lento.",
+      "equipo": [
+        "banda_elastica"
+      ],
+      "equipoReq": [
+        [
+          "banda_elastica"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "sentadilla",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "sentadilla-caja-alta-tempo",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "rodilla"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Recupera la extensión completa y el control del cuádriceps, que estabiliza la rodilla al pararte sobre los pedales.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=terminal+knee+extension+band"
+    },
+    {
+      "id": "sentadilla-caja-alta-tempo",
+      "nombre": "Sentadilla lenta a caja alta",
+      "descripcion": "Sentarse en 3 s sobre una silla, banco o cajón alto (rodilla a 90° o menos), tocar sin dejarse caer y pararse en 3 s. Bajar la altura cuando no duela.",
+      "equipo": [
+        "silla_firme",
+        "banco",
+        "cajon"
+      ],
+      "equipoReq": [
+        [
+          "silla_firme",
+          "banco",
+          "cajon"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 0,
+        "opcional": true
+      },
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "sentadilla",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": true,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-extension-rodilla",
+          "motivo": "nivel"
+        },
+        {
+          "id": "step-down-lento",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "rodilla"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Devuelve fuerza de piernas en un rango seguro para la rodilla, la base para sostener la posición baja en la bajada.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=box+squat+tempo+knee+rehab"
+    },
+    {
+      "id": "step-down-lento",
+      "nombre": "Bajada lenta del escalón",
+      "descripcion": "De pie de lado sobre un escalón bajo (10–20 cm). Bajar el talón de la otra pierna en 3 s hasta rozar el piso y volver a subir. Rodilla alineada con el pie.",
+      "equipo": [
+        "escalon",
+        "cajon"
+      ],
+      "equipoReq": [
+        [
+          "escalon",
+          "cajon"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "unilateral_pierna",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "sentadilla-caja-alta-tempo",
+          "motivo": "nivel"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "rodilla"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Enseña a frenar con una pierna controlando la rodilla, como al absorber una raíz o un escalón con un pie adelante.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=lateral+step+down+eccentric+knee"
+    },
+    {
+      "id": "aterrizaje-escalon-bajo",
+      "nombre": "Aterrizaje desde un escalón bajo",
+      "descripcion": "Desde un escalón de 15–20 cm, dar un paso al vacío y caer con los dos pies, suave y en silencio, rodillas alineadas y cadera atrás. Quedarse quieto 2 s.",
+      "equipo": [
+        "escalon",
+        "cajon"
+      ],
+      "equipoReq": [
+        [
+          "escalon",
+          "cajon"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "salto",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "rodilla",
+        "tobillo"
+      ],
+      "alternativas": [
+        {
+          "id": "step-down-lento",
+          "motivo": "nivel"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "rodilla",
+          "tobillo"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          0,
+          1
+        ],
+        "fase": 3
+      },
+      "utilidadMtb": "Puente hacia los saltos: vuelve a entrenar el aterrizaje, igual que caer de un drop con las piernas.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=drop+landing+low+step+technique"
+    },
+    {
+      "id": "puente-isometrico",
+      "nombre": "Puente de glúteo isométrico",
+      "descripcion": "Boca arriba, rodillas dobladas. Subir la cadera hasta alinear rodillas, cadera y hombros, apretando los glúteos sin arquear la espalda baja, y sostener.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "extension_cadera",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "curl-up-mcgill",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "lumbar"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Activa los glúteos y estabiliza la pelvis con muy poca carga en la espalda: base de la posición de ataque.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=isometric+glute+bridge+hold"
+    },
+    {
+      "id": "curl-up-mcgill",
+      "nombre": "Curl-up de McGill",
+      "descripcion": "Boca arriba, una rodilla doblada y la otra estirada, manos bajo la espalda baja. Despegar apenas la cabeza y los hombros sin doblar el cuello ni la espalda, sostener 8–10 s y bajar.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "core_antiextension",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "cuello"
+      ],
+      "alternativas": [
+        {
+          "id": "puente-isometrico",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "lumbar"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Fortalece el abdomen sin flexionar la columna: protege la espalda baja en tiradas largas y golpes.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=mcgill+curl+up"
+    },
+    {
+      "id": "plancha-lateral-rodillas",
+      "nombre": "Plancha lateral con rodillas apoyadas",
+      "descripcion": "De costado, apoyado en el antebrazo y en las rodillas dobladas. Subir la cadera hasta alinear rodillas, cadera y hombros y sostener.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "core_lateral",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [
+        "hombro"
+      ],
+      "alternativas": [
+        {
+          "id": "puente-isometrico",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "lumbar"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Trabaja los músculos laterales del tronco, que sostienen la espalda al inclinar la bici en curvas.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=side+plank+knees"
+    },
+    {
+      "id": "bisagra-cadera-pared",
+      "nombre": "Bisagra de cadera hacia la pared",
+      "descripcion": "De espaldas a una pared, a medio paso de ella. Llevar la cadera atrás hasta tocar la pared con los glúteos, con la espalda recta y las rodillas apenas dobladas; volver apretando los glúteos. Alejarse un poco a medida que mejora.",
+      "equipo": [
+        "pared"
+      ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "bisagra",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "puente-isometrico",
+          "motivo": "nivel"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "lumbar"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Reaprende a doblarte desde la cadera y no desde la espalda: es la misma bisagra de la posición de ataque.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=hip+hinge+wall+drill"
+    },
+    {
+      "id": "peso-muerto-desde-escalon",
+      "nombre": "Peso muerto desde un escalón",
+      "descripcion": "Kettlebell o mancuerna sobre un escalón, cajón o banco. Bisagra de cadera con la espalda recta, tomar la pesa y pararse apretando los glúteos. Bajar la altura cuando no haya dolor.",
+      "equipo": [
+        "mancuernas",
+        "kettlebell",
+        "escalon",
+        "cajon",
+        "banco"
+      ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "kettlebell"
+        ],
+        [
+          "escalon",
+          "cajon",
+          "banco"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas",
+          "kettlebell"
+        ],
+        "modo": "una",
+        "minKg": 4,
+        "opcional": false
+      },
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "bisagra",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": true,
+      "contraindicaciones": [],
+      "precauciones": [
+        "lumbar"
+      ],
+      "alternativas": [
+        {
+          "id": "bisagra-cadera-pared",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "lumbar"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          0,
+          1
+        ],
+        "fase": 3
+      },
+      "utilidadMtb": "Vuelve a cargar la bisagra con rango corto: el paso previo al peso muerto completo y a levantar la bici sin miedo.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=kettlebell+deadlift+elevated+block"
+    },
+    {
+      "id": "isometrico-muneca",
+      "nombre": "Isométrico de muñeca con la otra mano",
+      "descripcion": "Antebrazo apoyado en una mesa o en el muslo, muñeca recta. Empujar la mano hacia arriba contra la otra mano, sin moverla, y sostener; después hacia abajo.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "agarre",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "prono-supinacion-palo",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "muneca"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Mantiene activo el antebrazo sin mover la muñeca: prepara para volver a agarrar el manubrio con fuerza.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=isometric+wrist+extension+flexion"
+    },
+    {
+      "id": "agarre-toalla-suave",
+      "nombre": "Agarre suave de una toalla enrollada",
+      "descripcion": "Sostener una toalla enrollada y apretarla con la mano a mitad de fuerza, con la muñeca recta, sin dolor. Sostener y soltar.",
+      "equipo": [
+        "toalla"
+      ],
+      "equipoReq": [
+        [
+          "toalla"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "agarre",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-muneca",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "muneca"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Mantiene la fuerza de agarre con poca carga en la muñeca, para no perderla mientras se recupera.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=isometric+grip+towel+squeeze"
+    },
+    {
+      "id": "prono-supinacion-palo",
+      "nombre": "Giro de antebrazo con palo",
+      "descripcion": "Antebrazo apoyado, sostener un palo, un martillo o una mancuerna de un extremo. Girar la palma hacia arriba y hacia abajo en 3 s cada vez. Tomarlo más lejos del extremo pesado lo hace más difícil.",
+      "equipo": [
+        "palo",
+        "mancuernas"
+      ],
+      "equipoReq": [
+        [
+          "palo",
+          "mancuernas"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "agarre",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-muneca",
+          "motivo": "equipo"
+        },
+        {
+          "id": "extension-muneca-lenta",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "muneca"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Fortalece el giro del antebrazo, que controla el manubrio cuando la rueda delantera se desvía.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=forearm+pronation+supination+hammer"
+    },
+    {
+      "id": "extension-muneca-lenta",
+      "nombre": "Extensión de muñeca lenta",
+      "descripcion": "Antebrazo apoyado con la mano afuera, palma hacia abajo. Subir la mano con ayuda de la otra y bajarla sola en 3–4 s, con una mancuerna liviana o una banda pisada.",
+      "equipo": [
+        "mancuernas",
+        "banda_elastica"
+      ],
+      "equipoReq": [
+        [
+          "mancuernas",
+          "banda_elastica"
+        ]
+      ],
+      "carga": {
+        "piezas": [
+          "mancuernas"
+        ],
+        "modo": "una",
+        "minKg": 0,
+        "opcional": true
+      },
+      "ambientes": [
+        "gimnasio",
+        "casa"
+      ],
+      "patron": "agarre",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps_lado",
+      "cargable": true,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-muneca",
+          "motivo": "equipo"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "muneca"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Fortalece los extensores del antebrazo, los que más sufren con el agarre y la vibración del manubrio.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=eccentric+wrist+extension"
+    },
+    {
+      "id": "isometrico-tobillo-pared",
+      "nombre": "Isométrico de tobillo contra la pared",
+      "descripcion": "Sentado o de pie, borde externo del pie contra una pared: empujar hacia afuera sin moverlo y sostener. Después, borde interno contra un mueble o el otro pie.",
+      "equipo": [
+        "pared"
+      ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "tobillo",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "alfabeto-tobillo",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "tobillo"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Activa los músculos que estabilizan el tobillo sin moverlo, el primer paso para volver a apoyar firme en los pedales.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=isometric+ankle+eversion+inversion"
+    },
+    {
+      "id": "alfabeto-tobillo",
+      "nombre": "Alfabeto con el tobillo",
+      "descripcion": "Sentado con la pierna estirada, dibujar con el pie las letras del abecedario, con movimiento amplio y sin dolor.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "tobillo",
+      "focos": [
+        "prevencion",
+        "movilidad"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-tobillo-pared",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "tobillo"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "postoperatorio",
+          "fractura",
+          "luxacion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Recupera el movimiento del tobillo en todas las direcciones, necesario para acompañar la bici con los pies.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=ankle+alphabet+exercise"
+    },
+    {
+      "id": "elevacion-talones-lenta",
+      "nombre": "Elevación de talones con dos pies, lenta",
+      "descripcion": "De pie con las manos en una pared, subir en puntas de pie en 2 s, sostener 1 s y bajar en 3 s. Pasar más peso a la pierna afectada a medida que mejora.",
+      "equipo": [
+        "pared"
+      ],
+      "equipoReq": [
+        [
+          "pared"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "tobillo",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-tobillo-pared",
+          "motivo": "nivel"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "tobillo"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Devuelve fuerza a la pantorrilla y al tendón de Aquiles, que amortiguan cada impacto con los talones bajos.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=slow+double+leg+calf+raise"
+    },
+    {
+      "id": "equilibrio-unipodal-apoyo",
+      "nombre": "Equilibrio en un pie con apoyo cerca",
+      "descripcion": "Parado en un pie junto a una pared o una silla, rodilla apenas doblada; tocar el apoyo solo si hace falta. Cuando sea fácil, cerrar los ojos o girar la cabeza.",
+      "equipo": [
+        "pared",
+        "silla_firme"
+      ],
+      "equipoReq": [
+        [
+          "pared",
+          "silla_firme"
+        ]
+      ],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "equilibrio",
+      "focos": [
+        "prevencion",
+        "tecnica"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "segundos_lado",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "isometrico-tobillo-pared",
+          "motivo": "nivel"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "tobillo"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 2
+      },
+      "utilidadMtb": "Reentrena el equilibrio del tobillo, que corrige solo cuando el pie se mueve en el pedal en terreno roto.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=single+leg+balance+ankle+rehab"
+    },
+    {
+      "id": "flexion-craneocervical",
+      "nombre": "Flexión cráneo-cervical acostado",
+      "descripcion": "Boca arriba con una toalla doblada bajo la cabeza. Hacer un «sí» muy pequeño metiendo el mentón, sin despegar la cabeza, y sostener 10 s.",
+      "equipo": [],
+      "equipoReq": [],
+      "carga": null,
+      "ambientes": [
+        "gimnasio",
+        "casa",
+        "sin_equipo",
+        "exterior"
+      ],
+      "patron": "cuello",
+      "focos": [
+        "prevencion"
+      ],
+      "nivel": "basico",
+      "bloque": "activacion",
+      "tipoDosis": "reps",
+      "cargable": false,
+      "contraindicaciones": [],
+      "precauciones": [],
+      "alternativas": [
+        {
+          "id": "retraccion-cervical",
+          "motivo": "variedad"
+        }
+      ],
+      "progresaA": null,
+      "readaptacion": {
+        "zonas": [
+          "cuello"
+        ],
+        "tipos": [
+          "tendinopatia",
+          "esguince",
+          "desgarro",
+          "contusion",
+          "dolor_inespecifico",
+          "otro"
+        ],
+        "grados": [
+          1,
+          2
+        ],
+        "fase": 1
+      },
+      "utilidadMtb": "Activa los músculos profundos del cuello, que sostienen la cabeza y el casco en las bajadas largas.",
+      "video": null,
+      "busquedaVideo": "https://www.youtube.com/results?search_query=craniocervical+flexion+exercise"
     }
   ]
 }

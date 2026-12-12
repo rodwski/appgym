@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Valida ejercicios.json (biblioteca v2, APP-4). Sale con código 1 si hay errores."""
+"""Valida ejercicios.json (biblioteca v3: v2 de APP-4 + readaptación de APP-8). Sale con código 1 si hay errores."""
 import json, sys
 from collections import Counter
 
@@ -10,7 +10,7 @@ ids = {e["id"] for e in ex}
 por_id = {e["id"]: e for e in ex}
 errs, warns = [], []
 REQ = ["id", "nombre", "descripcion", "equipo", "equipoReq", "carga", "ambientes", "patron", "focos", "nivel", "bloque",
-       "tipoDosis", "cargable", "contraindicaciones", "precauciones", "alternativas", "utilidadMtb", "video", "busquedaVideo"]
+       "tipoDosis", "cargable", "contraindicaciones", "precauciones", "alternativas", "readaptacion", "utilidadMtb", "video", "busquedaVideo"]
 MIN_POR_COMBO = 5
 PATRONES = {p for ps in REG.values() for p in ps}
 
@@ -30,7 +30,10 @@ for a in en["ambientes"]:
         if p not in AT[a]["piezas"]: errs.append(f"atajo {a}: pesos de {p} sin la pieza marcada")
 
 if len(ids) != len(ex): errs.append("ids duplicados")
-if not 60 <= len(ex) <= 100: errs.append(f"cantidad fuera de 60-100: {len(ex)}")
+if not 60 <= len(ex) <= 140: errs.append(f"cantidad fuera de 60-140: {len(ex)}")
+# Readaptación (reglas v3 §1.6): zonas obligatorias y fases que tiene que cubrir cada una.
+ZONAS_READAPT = ["hombro", "rodilla", "lumbar", "muneca", "tobillo"]
+GRADOS_FASE = {1: [1, 2], 2: [1, 2], 3: [0, 1]}
 usadas = set()
 for e in ex:
     i = e["id"]
@@ -75,6 +78,23 @@ for e in ex:
         if z not in en["zonas"]: errs.append(f"{i}: zona {z}")
     if set(e["contraindicaciones"]) & set(e["precauciones"]): errs.append(f"{i}: zona en contra y precaución a la vez")
     if not e["alternativas"]: errs.append(f"{i}: sin alternativas")
+    r = e["readaptacion"]
+    if r is not None:
+        if not r.get("zonas"): errs.append(f"{i}: readaptación sin zonas")
+        for z in r.get("zonas", []):
+            if z not in en["zonas"]: errs.append(f"{i}: readaptación con zona {z}")
+            if z in e["contraindicaciones"]: errs.append(f"{i}: readaptación de {z} pero {z} está contraindicada")
+        if r.get("fase") not in (1, 2, 3): errs.append(f"{i}: fase de readaptación {r.get('fase')}")
+        elif r.get("grados") != GRADOS_FASE[r["fase"]]: errs.append(f"{i}: grados {r.get('grados')} ≠ {GRADOS_FASE[r['fase']]} para fase {r['fase']}")
+        if not r.get("tipos"): errs.append(f"{i}: readaptación sin tipos de lesión")
+        for t in r.get("tipos", []):
+            if t not in en["tiposLesion"]: errs.append(f"{i}: tipo de lesión {t}")
+        if r.get("fase") == 3 and not set(r["zonas"]) <= set(e["precauciones"]):
+            errs.append(f"{i}: fase 3 debe llevar su zona en precauciones")
+        if r.get("fase") in (2, 3) and set(r["tipos"]) & {"postoperatorio", "fractura", "luxacion"}:
+            errs.append(f"{i}: fase {r['fase']} no se etiqueta para cirugía, fractura o luxación (solo fase 1, con alta)")
+        if e["nivel"] != "basico": errs.append(f"{i}: la readaptación es de nivel básico")
+        if e["bloque"] != "activacion": errs.append(f"{i}: la readaptación usa bloque activacion (dosis suave en el motor v2)")
     if e.get("progresaA") and e["progresaA"] not in ids: errs.append(f"{i}: progresaA inexistente")
     for a in e["alternativas"]:
         if a["id"] not in ids: errs.append(f"{i}: alternativa inexistente {a['id']}"); continue
@@ -93,6 +113,24 @@ for e in ex:
         if z not in cubiertas: warns.append(f"{i}: sin alternativa explícita para zona {z} (usa sustitución por patrón)")
     if e["equipoReq"] and not any(a["motivo"] == "equipo" for a in e["alternativas"]) and set(e["ambientes"]) != set(en["ambientes"]):
         warns.append(f"{i}: necesita equipo y no tiene alternativa de equipo")
+
+# Cobertura de readaptación: cada zona obligatoria tiene fases 1 y 2 sin equipo y la fase 3 con el equipo de casa.
+print("\nReadaptación (zona: ejercicios por fase; [sin equipo / casa]):")
+for z in list(en["zonas"]):
+    fila = []
+    for f in (1, 2, 3):
+        rs = [e for e in ex if e["readaptacion"] and z in e["readaptacion"]["zonas"] and e["readaptacion"]["fase"] == f]
+        se = sum(1 for e in rs if satisface(e["equipoReq"], AT["sin_equipo"]["piezas"]))
+        ca = sum(1 for e in rs if satisface(e["equipoReq"], AT["casa"]["piezas"]))
+        fila.append(f"F{f} {len(rs)} [{se}/{ca}]")
+        if z in ZONAS_READAPT:
+            if f in (1, 2) and se == 0: errs.append(f"readaptación {z}: sin ejercicio de fase {f} sin equipo")
+            if ca == 0: errs.append(f"readaptación {z}: sin ejercicio de fase {f} con el equipo de casa")
+    print(f"   {z:8} " + " · ".join(fila))
+for t in en["tiposLesion"]:
+    for z in ZONAS_READAPT:
+        if not any(e["readaptacion"] and z in e["readaptacion"]["zonas"] and t in e["readaptacion"]["tipos"] for e in ex):
+            errs.append(f"readaptación {z}: ningún ejercicio para el tipo {t}")
 
 sin_uso = sorted(set(EQ) - usadas)
 for p in sin_uso: errs.append(f"pieza del catálogo que ningún ejercicio usa: {p}")

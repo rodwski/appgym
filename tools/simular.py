@@ -3,6 +3,7 @@
 Simula la cobertura y exporta plantillas.json.
 
 Uso (desde src/data):  python3 ../../tools/simular.py            → informe de cobertura
+                       python3 ../../tools/simular.py --v3       → reglas v3 de lesiones por grado (sale con 1 si falla)
                        python3 ../../tools/simular.py -v casa    → plantillas llenadas para un atajo
 """
 import json, hashlib, itertools, sys
@@ -124,13 +125,14 @@ COMPAT = {"principal": {"principal","accesorio"}, "accesorio": {"accesorio","pri
           "acondicionamiento": {"acondicionamiento","principal"}, "circuito": {"principal","accesorio","core","acondicionamiento"}}
 
 
-def llenar(pl, amb, nivel, les, foco_user, meso="m1", foco_sec=None):
+def llenar(pl, amb, nivel, les, foco_user, meso="m1", foco_sec=None, fe=None):
+    fe = fe or eleg
     k = kit(amb)
     usados, out = set(), []
     for i, esp in enumerate(P[pl]):
         bl, pats, foco = esp[0], esp[1], esp[2]
         region = esp[3] if len(esp) > 3 else None
-        base = [e for e in B if eleg(e, k, nivel, les) and e["id"] not in usados]
+        base = [e for e in B if not e["readaptacion"] and fe(e, k, nivel, les) and e["id"] not in usados]  # v3 §1.6
         def orden(c):
             return sorted(c, key=lambda e: (foco not in e["focos"] if foco else 0, e["bloque"] not in COMPAT[bl], e["bloque"] != (bl if bl != "circuito" else e["bloque"]),
                     (foco_user not in e["focos"]) if bl in ("principal","accesorio") else 0,
@@ -165,7 +167,153 @@ LESIONES = [("sin lesión", [])] + [(f"{z} actual", [(z, "actual")]) for z in ["
 def clave(pl): return [i for i, e in enumerate(P[pl]) if e[0] in ("principal", "tecnica")]
 
 
+# ───────────────────────── Reglas v3 §1 (APP-8): lesiones por grado ─────────────────────────
+# Referencia en Python para el Ingeniero. Una lesión v3 es un dict:
+#   {zona, estado: actual|pasada, tipo, dolorReposo, dolorMovimiento, alarma, alta, diasDesdeInicio}
+CIRUGIA = {"postoperatorio", "fractura", "luxacion"}
+AGUDAS = {"esguince", "desgarro", "contusion"}
+G1_EXCLUYE_PATRON = {"hombro": {"empuje_vertical"}, "rodilla": {"salto"}, "tobillo": {"salto"}}
+
+
+def grado(L):
+    """v3 §1.2. Devuelve 'G0', 'G1', 'G2', 'G3' o 'SC' (sin calificar = v2 'actual')."""
+    if L.get("estado") == "pasada": return "G0"
+    if L.get("tipo") is None or L.get("dolorReposo") is None or L.get("dolorMovimiento") is None: return "SC"
+    rep, mov, tipo, dias = L["dolorReposo"], L["dolorMovimiento"], L["tipo"], L.get("diasDesdeInicio")
+    if (rep >= 3 or mov >= 6 or L.get("alarma") or (tipo in CIRUGIA and not L.get("alta"))
+            or (tipo in AGUDAS and (dias is None or dias < 14))):
+        return "G3"
+    if (rep >= 1 or mov >= 4 or tipo == "otro" or (tipo in AGUDAS and dias < 42)
+            or (tipo in CIRUGIA and (dias is None or dias < 84))):
+        return "G2"
+    return "G1"
+
+
+def es_potencia(e):
+    return e["patron"] == "salto" or ("potencia" in e["focos"] and "fuerza" not in e["focos"] and e["bloque"] in ("principal", "acondicionamiento"))
+
+
+def eleg_v3(e, k, nivel, les3):
+    """v3 §1.3: filtro por grado. les3 = lista de lesiones v3."""
+    piezas, pesos = k
+    if not satisface(e["equipoReq"], piezas) or not carga_ok(e, piezas, pesos): return False
+    if ORD[e["nivel"]] > ORD[nivel]: return False
+    for L in les3:
+        z, g = L["zona"], grado(L)
+        if z in e["contraindicaciones"]: return False
+        if z in e["precauciones"]:
+            if g in ("SC", "G2", "G3"): return False
+            if g == "G1" and (es_potencia(e) or e["patron"] in G1_EXCLUYE_PATRON.get(z, ())): return False
+    return True
+
+
+def limites_v3(e, les3):
+    """v3 §1.4: zonas por las que el ejercicio va «con límites» (G1) o «con precaución» (G0)."""
+    out = []
+    for L in les3:
+        if L["zona"] in e["precauciones"] and grado(L) in ("G0", "G1"): out.append((L["zona"], grado(L)))
+    return out
+
+
+def fase_inicial(g):
+    return {"G2": 1, "G1": 2}.get(g)
+
+
+def bloque_readaptacion(les3, amb, meso="m1", fases=None):
+    """v3 §1.6: 2 ejercicios por zona con lesión G1/G2 (máx. 2 zonas). fases: {zona: fase actual}."""
+    k = kit(amb)
+    out, usados = [], set()
+    zonas = [L for L in les3 if grado(L) in ("G1", "G2") and not L.get("planKine")]
+    zonas.sort(key=lambda L: (grado(L) != "G2", -L["dolorMovimiento"]))
+    for L in zonas[:2]:
+        z, g = L["zona"], grado(L)
+        fase = (fases or {}).get(z, fase_inicial(g))
+        if g == "G2": fase = min(fase, 2)
+        otras = [x for x in les3 if x is not L]
+        pool = [e for e in B if e["readaptacion"] and z in e["readaptacion"]["zonas"] and L["tipo"] in e["readaptacion"]["tipos"]
+                and int(g[1]) in e["readaptacion"]["grados"] and e["readaptacion"]["fase"] <= fase and e["id"] not in usados
+                and satisface(e["equipoReq"], k[0]) and eleg_v3(e, k, "avanzado", otras)]
+        pool.sort(key=lambda e: (fase - e["readaptacion"]["fase"], h(e["id"] + meso + z)))
+        elegidos = []
+        for f in (fase, fase - 1, fase - 2):          # 1.º de la fase actual, 2.º de otra fase (o la misma si no hay)
+            c = [e for e in pool if e["readaptacion"]["fase"] == f and e not in elegidos]
+            if c: elegidos.append(c[0])
+            if len(elegidos) == 2: break
+        for e in pool:
+            if len(elegidos) == 2: break
+            if e not in elegidos: elegidos.append(e)
+        for e in elegidos: usados.add(e["id"])
+        out.append((z, g, fase, [e["id"] for e in elegidos]))
+    return out
+
+
+def plan_v3(pls, amb, nivel, les3, foco="fuerza"):
+    filas = []
+    for pl in pls:
+        ids = llenar(pl, amb, nivel, les3, foco, fe=lambda e, k, n, l: eleg_v3(e, k, n, l))
+        filas.append((pl, ids))
+    return filas, bloque_readaptacion(les3, amb)
+
+
+def demo_v3():
+    por_id = {e["id"]: e for e in B}
+    ok = True
+    def check(cond, msg):
+        nonlocal ok
+        print(("   ✔ " if cond else "   ✘ ") + msg)
+        ok = ok and cond
+    base = dict(zona="hombro", estado="actual", tipo="tendinopatia", alarma=False, diasDesdeInicio=120)
+    casos = [
+        ("Tendinopatía de hombro, dolor 0 en reposo y 2 al moverse", dict(base, dolorReposo=0, dolorMovimiento=2), "G1"),
+        ("Tendinopatía de hombro, dolor 0 en reposo y 5 al moverse", dict(base, dolorReposo=0, dolorMovimiento=5), "G2"),
+        ("Tendinopatía de hombro, dolor 3 en reposo y 7 al moverse", dict(base, dolorReposo=3, dolorMovimiento=7), "G3"),
+        ("Esguince de hombro de hace 5 días, dolor bajo", dict(base, tipo="esguince", diasDesdeInicio=5, dolorReposo=0, dolorMovimiento=2), "G3"),
+        ("Lesión de hombro sin calificar (migrada de v2)", dict(zona="hombro", estado="actual"), "SC"),
+    ]
+    for amb in ("gimnasio", "casa", "sin_equipo"):
+        print(f"\n== v3 §1: hombro por grado · kit {amb} · intermedio · F1, F2, M ==")
+        for nom, L, gesp in casos:
+            g = grado(L)
+            filas, rb = plan_v3(["F1", "F2", "M"], amb, "intermedio", [L])
+            ids = [i for _, r in filas for i in r if i]
+            con_hombro = [i for i in ids if "hombro" in por_id[i]["precauciones"]]
+            contra = [i for i in ids if "hombro" in por_id[i]["contraindicaciones"]]
+            readapt = [i for _, _, _, r in rb for i in r]
+            print(f" {nom} → {g}")
+            print(f"   trabajo de hombro con límites: {', '.join(con_hombro) or '—'}")
+            print(f"   readaptación: {', '.join(readapt) or '—'}")
+            check(g == gesp, f"grado {g} (esperado {gesp})")
+            check(not contra, "ningún ejercicio con hombro contraindicado")
+            if g == "G1":
+                check(len(con_hombro) >= 2, "incluye trabajo de hombro con límites (≥ 2 ejercicios)")
+                check(all(limites_v3(por_id[i], [L]) for i in con_hombro), "todos llevan los límites de G1")
+                check(not [i for i in con_hombro if por_id[i]["patron"] == "empuje_vertical"], "sin empuje por encima de la cabeza")
+                check(len(readapt) == 2, "2 ejercicios de readaptación de hombro")
+            elif g == "G2":
+                check(not con_hombro, "sin ejercicios con hombro en precauciones")
+                check(len(readapt) == 2 and all(por_id[i]["readaptacion"]["fase"] <= 2 for i in readapt), "2 de readaptación de fase ≤ 2")
+            else:
+                check(not con_hombro and not readapt, "se omite todo lo que carga el hombro (y se recomienda ver a un profesional)")
+    # Cobertura: 5 zonas obligatorias × G1/G2 × kits → al menos 2 de readaptación
+    print("\n== v3 §1.6: ejercicios de readaptación disponibles (zona × grado × kit; mínimo 2) ==")
+    print("zona/grado".ljust(14) + "".join(k[:10].ljust(11) for k in KITS))
+    for z in ["hombro", "rodilla", "lumbar", "muneca", "tobillo", "cuello"]:
+        for dm, gname in ((2, "G1"), (5, "G2")):
+            L = dict(zona=z, estado="actual", tipo="tendinopatia" if z != "cuello" else "dolor_inespecifico",
+                     dolorReposo=0, dolorMovimiento=dm, alarma=False, diasDesdeInicio=120)
+            fila = f"{z} {gname}".ljust(14)
+            for kn, kv in KITS.items():
+                n = len(bloque_readaptacion([L], kv)[0][3])
+                fila += str(n).ljust(11)
+                if z != "cuello" and kn != "minimo_absoluto" and n < 2: check(False, f"{z} {gname} en {kn}: {n} ejercicios")
+            print(fila)
+    print("\nv3: OK" if ok else "\nv3: HAY FALLOS")
+    return ok
+
+
 if __name__ == "__main__":
+    if "--v3" in sys.argv:
+        sys.exit(0 if demo_v3() else 1)
     if "-v" in sys.argv:
         amb = sys.argv[sys.argv.index("-v")+1] if len(sys.argv) > sys.argv.index("-v")+1 else "gimnasio"
         for pl in P: print(pl.ljust(4), llenar(pl, KITS.get(amb, amb), "avanzado", [], "fuerza"))

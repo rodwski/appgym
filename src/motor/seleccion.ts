@@ -57,10 +57,14 @@ function comparar(a: (number | string)[], b: (number | string)[]): number {
   return 0
 }
 
-/** Ejercicios elegibles (§1) que además respetan los límites de sesión y semana (§3). */
+/**
+ * Ejercicios elegibles (§1) que además respetan los límites de sesión y semana (§3).
+ * Los de readaptación (reglas v3 §1.6) nunca llenan espacios de plantilla.
+ */
 export function base(ctx: ContextoSeleccion, esp: Espacio): Ejercicio[] {
   return EJERCICIOS.filter(
     (e) =>
+      !e.readaptacion &&
       esElegible(e, ctx) &&
       !ctx.usadosSesion.has(e.id) &&
       (ctx.usosSemana?.get(e.id) ?? 0) < 2 &&

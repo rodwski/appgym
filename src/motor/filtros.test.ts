@@ -157,3 +157,27 @@ describe('sustitución (§2)', () => {
     }
   })
 })
+
+describe('reglas v3 §1.6: ejercicios de readaptación', () => {
+  const readapt = EJERCICIOS.filter((e) => e.readaptacion)
+  it('la biblioteca trae readaptación para hombro, rodilla, lumbar, muñeca y tobillo', () => {
+    for (const z of ['hombro', 'rodilla', 'lumbar', 'muneca', 'tobillo'] as const) {
+      for (const fase of [1, 2, 3]) {
+        expect(readapt.some((e) => e.readaptacion!.zonas.includes(z) && e.readaptacion!.fase === fase), `${z} fase ${fase}`).toBe(true)
+      }
+    }
+  })
+  for (const lugar of ['gimnasio', 'casa', 'sin_equipo', 'exterior'] as const) {
+    for (const zona of [null, 'hombro', 'rodilla', 'muneca'] as const) {
+      it(`${lugar}, ${zona ?? 'sin lesión'}: el motor v2 no los pone en los espacios de las plantillas`, () => {
+        for (const division of ['automatica', 'superior_inferior', 'empuje_traccion_piernas'] as const) {
+          const plan = generarPlan(
+            datosPrueba({ lugar, diasGym: ['lun', 'mar', 'mie', 'jue', 'vie'], lesiones: zona ? [{ zona, estado: 'actual' }] : [], ajustes: { division } }),
+            { semanaInicio: '2026-12-14' },
+          )
+          for (const id of idsPlan(plan)) expect(ejercicio(id).readaptacion, id).toBeNull()
+        }
+      })
+    }
+  }
+})
