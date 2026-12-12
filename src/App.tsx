@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { DatosApp } from './domain/types'
 import { cargarDatos, guardarDatos, pedirAlmacenamientoPersistente } from './storage/almacen'
+import { AjustesAviso } from './ui/AjustesAviso'
 import { Inicio } from './ui/Inicio'
 import { PerfilForm } from './ui/PerfilForm'
 import { PlanVista } from './ui/PlanVista'
@@ -47,7 +48,12 @@ export default function App() {
         )}
         {pestana === 'test' && <TestCondicion datos={datos} onCambio={setDatos} onSalir={() => setPestana('inicio')} />}
         {pestana === 'plan' && <PlanVista datos={datos} onCambio={setDatos} irAPerfil={() => setPestana('perfil')} />}
-        {pestana === 'perfil' && <PerfilForm datos={datos} onCambio={setDatos} />}
+        {pestana === 'perfil' && (
+          <>
+            <PerfilForm datos={datos} onCambio={setDatos} />
+            <AjustesAviso valor={datos.temporizador} onCambio={(t) => setDatos((d) => ({ ...d, temporizador: t }))} />
+          </>
+        )}
         {pestana === 'respaldo' && <Respaldo datos={datos} onReemplazar={setDatos} />}
       </main>
 

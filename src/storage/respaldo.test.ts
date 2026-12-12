@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { datosEjemplo } from '../domain/ejemplo'
-import { ajustesPorDefecto, datosVacios, SCHEMA_VERSION } from '../domain/types'
+import { ajustesPorDefecto, datosVacios, SCHEMA_VERSION, temporizadorPorDefecto } from '../domain/types'
 import { ErrorRespaldo, nombreArchivoRespaldo, parsearRespaldo, serializarRespaldo } from './respaldo'
 
 describe('respaldo', () => {
@@ -162,5 +162,54 @@ describe('migración v3 → v4 (equipo exacto y ajustes del plan)', () => {
     expect(d.ajustes.enfasis).toEqual(['core', 'agarre'])
     expect(d.ajustes.minutosPorDia).toEqual({ mar: 60 })
     expect(d.ajustes.descarga).toBe('automatica')
+  })
+})
+
+describe('migración v5 → v6 (aviso del temporizador, APP-13)', () => {
+  const sinTemporizador = (version: number) => {
+    const { temporizador: _t, ...resto } = { ...datosEjemplo(), version }
+    void _t
+    return resto
+  }
+
+  it('un respaldo v5 entra con el aviso de antes (vibra y suena, sin aviso previo) y sin perder nada', () => {
+    const v5 = { ...sinTemporizador(5), tests: [], videos: { 'sentadilla-goblet': 'https://youtu.be/x' } }
+    const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: v5 }))
+    expect(d.version).toBe(SCHEMA_VERSION)
+    expect(d.temporizador).toEqual(temporizadorPorDefecto())
+    expect(d.temporizador).toMatchObject({ sonido: true, vibracion: true, avisoPrevio: false })
+    const { version: _v, temporizador: _t, ...resto } = d
+    void _v
+    void _t
+    const { version: _v5, ...esperado } = v5
+    void _v5
+    expect(resto).toEqual(esperado)
+  })
+
+  it('un respaldo v1 también llega con el aviso por defecto', () => {
+    const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: { version: 1, salud: { lesiones: [] }, planes: [], registros: [] } }))
+    expect(d.temporizador).toEqual(temporizadorPorDefecto())
+  })
+
+  it.each([
+    ['solo sonido', { sonido: true, vibracion: false }],
+    ['solo vibración', { sonido: false, vibracion: true }],
+    ['ambos', { sonido: true, vibracion: true }],
+    ['ninguno', { sonido: false, vibracion: false }],
+  ])('los ajustes «%s» entran en el respaldo y vuelven igual', (_n, c) => {
+    const original = { ...datosEjemplo(), temporizador: { ...temporizadorPorDefecto(), ...c, volumen: 'alto' as const, tono: 'campana' as const, avisoPrevio: true } }
+    expect(parsearRespaldo(serializarRespaldo(original))).toEqual(original)
+  })
+
+  it('valores inválidos vuelven al valor por defecto sin tocar los válidos', () => {
+    const raro = { ...datosEjemplo(), temporizador: { sonido: 'sí', vibracion: false, volumen: 'máximo', tono: 'sirena', avisoPrevio: true } }
+    const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: raro }))
+    expect(d.temporizador).toEqual({ sonido: true, vibracion: false, volumen: 'medio', tono: 'pitidos', avisoPrevio: true })
+  })
+
+  it('un v6 sin el campo usa los valores por defecto; uno que no es objeto se rechaza', () => {
+    expect(parsearRespaldo(JSON.stringify({ app: 'appgym', datos: sinTemporizador(6) })).temporizador).toEqual(temporizadorPorDefecto())
+    const malo = { ...datosEjemplo(), temporizador: 'fuerte' }
+    expect(() => parsearRespaldo(JSON.stringify({ app: 'appgym', datos: malo }))).toThrow('temporizador')
   })
 })

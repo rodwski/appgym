@@ -1,4 +1,4 @@
-import { ajustesPorDefecto, personalizacionVacia, SCHEMA_VERSION, type DatosApp } from './types'
+import { ajustesPorDefecto, personalizacionVacia, SCHEMA_VERSION, temporizadorPorDefecto, type DatosApp } from './types'
 
 /** Perfil de ejemplo (ficticio) para probar la app sin cargar datos reales. */
 export function datosEjemplo(): DatosApp {
@@ -28,5 +28,6 @@ export function datosEjemplo(): DatosApp {
     equipo: null,
     ajustes: ajustesPorDefecto(),
     tests: [],
+    temporizador: temporizadorPorDefecto(),
   }
 }

@@ -11,9 +11,11 @@
  * v4: equipo exacto (piezas y pesos) y ajustes del plan (reglas v2, APP-6).
  *
  * v5: historial del test de condición (reglas v2 §11, APP-7).
+ *
+ * v6: ajustes del aviso del temporizador de descanso (sonido, vibración, aviso previo), APP-13.
  */
 
-export const SCHEMA_VERSION = 5 as const
+export const SCHEMA_VERSION = 6 as const
 
 export type Disciplina = 'enduro' | 'downhill' | 'ambas'
 export type Nivel = 'basico' | 'intermedio' | 'avanzado'
@@ -392,6 +394,41 @@ export interface ResultadoTest {
   aplicadoEn?: string
 }
 
+// ───────────────────────── Aviso del temporizador de descanso (APP-13) ─────────────────────────
+
+export type VolumenAviso = 'bajo' | 'medio' | 'alto'
+export type TonoAviso = 'pitidos' | 'campana' | 'ascendente'
+
+export const VOLUMENES_AVISO: readonly VolumenAviso[] = ['bajo', 'medio', 'alto']
+export const TONOS_AVISO: readonly TonoAviso[] = ['pitidos', 'campana', 'ascendente']
+
+export const NOMBRE_VOLUMEN: Record<VolumenAviso, string> = { bajo: 'Bajo', medio: 'Medio', alto: 'Alto' }
+export const NOMBRE_TONO: Record<TonoAviso, string> = {
+  pitidos: 'Pitidos (3 pitidos iguales)',
+  campana: 'Campana (ding-dong suave)',
+  ascendente: 'Ascendente (agudo, se oye más en el gym)',
+}
+
+export interface AjustesTemporizador {
+  /** Sonar al terminar el descanso. */
+  sonido: boolean
+  /** Vibrar al terminar el descanso. */
+  vibracion: boolean
+  volumen: VolumenAviso
+  tono: TonoAviso
+  /** Pitido o vibración corta cuando quedan 10 s. */
+  avisoPrevio: boolean
+}
+
+/** Valores por defecto = aviso de APP-5 (vibra y suena 3 pitidos), sin aviso previo. */
+export const temporizadorPorDefecto = (): AjustesTemporizador => ({
+  sonido: true,
+  vibracion: true,
+  volumen: 'medio',
+  tono: 'pitidos',
+  avisoPrevio: false,
+})
+
 export interface DatosApp {
   version: typeof SCHEMA_VERSION
   perfil: Perfil | null
@@ -412,6 +449,8 @@ export interface DatosApp {
   ajustes: AjustesPlan
   /** Historial del test de condición (v5), del más viejo al más nuevo. */
   tests: ResultadoTest[]
+  /** Aviso del temporizador de descanso (v6). */
+  temporizador: AjustesTemporizador
 }
 
 export function datosVacios(): DatosApp {
@@ -430,5 +469,6 @@ export function datosVacios(): DatosApp {
     equipo: null,
     ajustes: ajustesPorDefecto(),
     tests: [],
+    temporizador: temporizadorPorDefecto(),
   }
 }

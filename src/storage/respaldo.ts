@@ -1,4 +1,4 @@
-import { limpiarAjustes, limpiarEquipo, limpiarPersonalizacion, limpiarTests, migrarV1, migrarV2, migrarV3, migrarV4 } from '../domain/migracion'
+import { limpiarAjustes, limpiarEquipo, limpiarPersonalizacion, limpiarTemporizador, limpiarTests, migrarV1, migrarV2, migrarV3, migrarV4, migrarV5 } from '../domain/migracion'
 import { PIEZAS } from '../motor/equipo'
 import { existeEjercicio } from '../motor/biblioteca'
 import { SCHEMA_VERSION, type DatosApp } from '../domain/types'
@@ -77,7 +77,7 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     throw new ErrorRespaldo('Faltan los planes o registros en el respaldo.')
   }
   // Migraciones versionadas: cada paso lleva a la versión siguiente sin perder datos.
-  if (d.version < 2) return migrarV4(migrarV3(migrarV2(migrarV1(d))))
+  if (d.version < 2) return migrarV5(migrarV4(migrarV3(migrarV2(migrarV1(d)))))
   if (d.videos !== undefined && !esObjeto(d.videos)) {
     throw new ErrorRespaldo('Los enlaces de vídeo del respaldo no son válidos.')
   }
@@ -87,6 +87,7 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
   if (d.equipo != null && !esObjeto(d.equipo)) throw new ErrorRespaldo('El equipo del respaldo no es válido.')
   if (d.ajustes !== undefined && !esObjeto(d.ajustes)) throw new ErrorRespaldo('Los ajustes del plan del respaldo no son válidos.')
   if (d.tests !== undefined && !Array.isArray(d.tests)) throw new ErrorRespaldo('El historial de tests del respaldo no es válido.')
+  if (d.temporizador !== undefined && !esObjeto(d.temporizador)) throw new ErrorRespaldo('Los ajustes del temporizador del respaldo no son válidos.')
   return {
     version: SCHEMA_VERSION,
     perfil: (d.perfil ?? null) as DatosApp['perfil'],
@@ -105,5 +106,7 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     ajustes: d.version >= 4 ? limpiarAjustes(d.ajustes) : limpiarAjustes(undefined),
     // v4 y anteriores no tenían test de condición: historial vacío (reglas v2 §0).
     tests: d.version >= 5 ? limpiarTests(d.tests, existeEjercicio) : [],
+    // v5 y anteriores no tenían ajustes del aviso: los de antes (vibra y suena, sin aviso previo).
+    temporizador: d.version >= 6 ? limpiarTemporizador(d.temporizador) : limpiarTemporizador(undefined),
   }
 }

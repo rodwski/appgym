@@ -184,6 +184,12 @@ a.boton {
 .temporizador.fin .reloj { color: var(--acento); font-size: 2rem; }
 .temporizador-botones { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; }
 .contenido:has(.temporizador) { padding-bottom: 280px; }
+/* APP-13: ajustes del aviso */
+.temporizador-acciones { display: flex; gap: 4px; flex-shrink: 0; }
+.temporizador .ajustes-aviso { margin: 4px 0 8px; max-height: 50vh; overflow-y: auto; }
+.ajustes-aviso { margin-top: 16px; }
+.ajustes-aviso .campo-tono { display: flex; flex-direction: column; gap: 4px; color: var(--tenue); font-size: 0.9rem; }
+.ajustes-aviso .opcion { color: var(--texto); font-size: 1rem; display: flex; }
 
 /* APP-6: equipo exacto y ajustes del plan */
 .lista-piezas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

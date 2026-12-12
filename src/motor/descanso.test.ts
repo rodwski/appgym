@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TABLA } from './dosis'
-import { ajustar, formatoReloj, iniciar, pausar, reanudar, reiniciar, restante, segundosDescanso, terminado } from './descanso'
+import { ajustar, formatoReloj, iniciar, pausar, reanudar, reiniciar, restante, segundosDescanso, terminado, tocaAvisoPrevio } from './descanso'
 
 describe('segundos de descanso desde la dosis', () => {
   it.each([
@@ -55,5 +55,17 @@ describe('temporizador de descanso', () => {
   it('formato de reloj', () => {
     expect(formatoReloj(125)).toBe('2:05')
     expect(formatoReloj(0)).toBe('0:00')
+  })
+})
+
+describe('aviso previo a los 10 s (APP-13)', () => {
+  it('toca una vez al bajar a 10 s si antes había más', () => {
+    expect(tocaAvisoPrevio(true, 11)).toBe(false)
+    expect(tocaAvisoPrevio(true, 10)).toBe(true)
+    expect(tocaAvisoPrevio(true, 3)).toBe(true)
+    expect(tocaAvisoPrevio(false, 10)).toBe(false)
+  })
+  it('no toca al terminar (ahí va el aviso de fin)', () => {
+    expect(tocaAvisoPrevio(true, 0)).toBe(false)
   })
 })

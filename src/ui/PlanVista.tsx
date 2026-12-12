@@ -150,7 +150,7 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
   }
 
   function descanso(etiqueta: string, seg: number) {
-    prepararAviso()
+    void prepararAviso()
     setTemporizador(iniciar(etiqueta, seg, Date.now()))
   }
 
@@ -270,7 +270,15 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
         />
       ))}
 
-      {temporizador && <Temporizador estado={temporizador} onCambio={setTemporizador} onCerrar={() => setTemporizador(null)} />}
+      {temporizador && (
+        <Temporizador
+          estado={temporizador}
+          onCambio={setTemporizador}
+          onCerrar={() => setTemporizador(null)}
+          ajustes={datos.temporizador}
+          onAjustes={(t) => onCambio({ ...datos, temporizador: t })}
+        />
+      )}
     </>
   )
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import type { AjustesTemporizador } from '../domain/types'
 import {
+  AVISO_PREVIO_SEG,
   ajustar,
   formatoReloj,
   pausar,
@@ -7,9 +9,11 @@ import {
   reanudar,
   reiniciar,
   restante,
+  tocaAvisoPrevio,
   type EstadoTemporizador,
 } from '../motor/descanso'
-import { avisarFin } from './aviso'
+import { AjustesAviso } from './AjustesAviso'
+import { avisar } from './aviso'
 
 type Bloqueo = { release: () => Promise<void> }
 
@@ -44,11 +48,16 @@ interface Props {
   estado: EstadoTemporizador
   onCambio: (t: EstadoTemporizador) => void
   onCerrar: () => void
+  /** Ajustes del aviso (APP-13). */
+  ajustes: AjustesTemporizador
+  onAjustes: (a: AjustesTemporizador) => void
 }
 
-export function Temporizador({ estado, onCambio, onCerrar }: Props) {
+export function Temporizador({ estado, onCambio, onCerrar, ajustes, onAjustes }: Props) {
   const [ahora, setAhora] = useState(() => Date.now())
+  const [verAjustes, setVerAjustes] = useState(false)
   const avisado = useRef(false)
+  const armadoPrevio = useRef(false)
   const seg = restante(estado, ahora)
   const enPausa = estado.restantePausa !== null
   const fin = seg === 0
@@ -67,10 +76,21 @@ export function Temporizador({ estado, onCambio, onCerrar }: Props) {
   useEffect(() => {
     if (fin && !avisado.current) {
       avisado.current = true
-      avisarFin()
+      avisar(ajustes, 'fin')
     }
     if (!fin) avisado.current = false
-  }, [fin])
+    // El ref evita repetir el aviso si cambian los ajustes con el descanso ya terminado.
+  }, [fin, ajustes])
+
+  useEffect(() => {
+    if (seg > AVISO_PREVIO_SEG) {
+      armadoPrevio.current = true
+    } else if (tocaAvisoPrevio(armadoPrevio.current, seg)) {
+      armadoPrevio.current = false
+      if (ajustes.avisoPrevio) avisar(ajustes, 'previo')
+    }
+    // El ref evita repetir el aviso previo si cambian los ajustes en los últimos 10 s.
+  }, [seg, ajustes])
 
   usePantallaEncendida(!fin && !enPausa)
 
@@ -84,10 +104,23 @@ export function Temporizador({ estado, onCambio, onCerrar }: Props) {
     <div className={`temporizador${fin ? ' fin' : ''}`} role="timer" aria-label={`Descanso: ${estado.etiqueta}`}>
       <div className="temporizador-cabecera">
         <span className="tenue">Descanso · {estado.etiqueta}</span>
-        <button type="button" className="cerrar" onClick={onCerrar} aria-label="Cerrar temporizador">
-          ✕
-        </button>
+        <span className="temporizador-acciones">
+          <button
+            type="button"
+            className="cerrar"
+            onClick={() => setVerAjustes((v) => !v)}
+            aria-label="Ajustes del aviso"
+            aria-expanded={verAjustes}
+            title="Ajustes del aviso"
+          >
+            {ajustes.sonido || ajustes.vibracion ? '🔔' : '🔕'}
+          </button>
+          <button type="button" className="cerrar" onClick={onCerrar} aria-label="Cerrar temporizador">
+            ✕
+          </button>
+        </span>
       </div>
+      {verAjustes && <AjustesAviso valor={ajustes} onCambio={onAjustes} compacto />}
       <p className="reloj" aria-live={fin ? 'assertive' : 'off'}>
         {fin ? '¡A la serie!' : formatoReloj(seg)}
       </p>

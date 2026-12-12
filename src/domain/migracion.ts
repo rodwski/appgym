@@ -3,7 +3,11 @@ import {
   DIAS_SEMANA,
   ESPACIO_AGREGADO,
   personalizacionVacia,
+  temporizadorPorDefecto,
+  TONOS_AVISO,
+  VOLUMENES_AVISO,
   type AjustesPlan,
+  type AjustesTemporizador,
   type CambioSesion,
   type DatosApp,
   type DiaSemana,
@@ -37,11 +41,13 @@ const ZONA_V1: Record<string, Zona | undefined> = {
  * v1 no tenía generador, así que sus planes y registros (solo de ejemplo) no se migran.
  */
 /** Datos con el formato v2 (sin cambios a mano). */
-export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion' | 'equipo' | 'ajustes' | 'tests'> & { version: 2 }
+export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion' | 'equipo' | 'ajustes' | 'tests' | 'temporizador'> & { version: 2 }
 /** Datos con el formato v3 (sin equipo exacto ni ajustes del plan). */
-export type DatosV3 = Omit<DatosApp, 'version' | 'equipo' | 'ajustes' | 'tests'> & { version: 3 }
+export type DatosV3 = Omit<DatosApp, 'version' | 'equipo' | 'ajustes' | 'tests' | 'temporizador'> & { version: 3 }
 /** Datos con el formato v4 (sin historial de tests). */
-export type DatosV4 = Omit<DatosApp, 'version' | 'tests'> & { version: 4 }
+export type DatosV4 = Omit<DatosApp, 'version' | 'tests' | 'temporizador'> & { version: 4 }
+/** Datos con el formato v5 (sin ajustes del aviso del temporizador). */
+export type DatosV5 = Omit<DatosApp, 'version' | 'temporizador'> & { version: 5 }
 
 export function migrarV1(d: Crudo): DatosV2 {
   const notas: string[] = []
@@ -120,8 +126,28 @@ export function migrarV3(d: DatosV3): DatosV4 {
 }
 
 /** v4 → v5: historial de tests vacío (el test es opcional; el plan queda igual). */
-export function migrarV4(d: DatosV4): DatosApp {
+export function migrarV4(d: DatosV4): DatosV5 {
   return { ...d, version: 5, tests: [] }
+}
+
+/** v5 → v6: aviso del temporizador con los valores de antes (vibra y suena); el resto queda igual. */
+export function migrarV5(d: DatosV5): DatosApp {
+  return { ...d, version: 6, temporizador: temporizadorPorDefecto() }
+}
+
+/** Limpia los ajustes del aviso de un respaldo: lo que no es válido vuelve al valor por defecto. */
+export function limpiarTemporizador(v: unknown): AjustesTemporizador {
+  const o = obj(v)
+  const def = temporizadorPorDefecto()
+  if (!o) return def
+  const si = (x: unknown, d: boolean) => (typeof x === 'boolean' ? x : d)
+  return {
+    sonido: si(o.sonido, def.sonido),
+    vibracion: si(o.vibracion, def.vibracion),
+    volumen: VOLUMENES_AVISO.includes(o.volumen as never) ? (o.volumen as AjustesTemporizador['volumen']) : def.volumen,
+    tono: TONOS_AVISO.includes(o.tono as never) ? (o.tono as AjustesTemporizador['tono']) : def.tono,
+    avisoPrevio: si(o.avisoPrevio, def.avisoPrevio),
+  }
 }
 
 const NIVELES = ['basico', 'intermedio', 'avanzado'] as const

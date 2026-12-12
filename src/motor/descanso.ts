@@ -56,6 +56,15 @@ export function reanudar(t: EstadoTemporizador, ahora: number): EstadoTemporizad
   return { ...t, terminaEn: ahora + t.restantePausa * 1000, restantePausa: null }
 }
 
+/** Aviso previo opcional (APP-13): segundos antes del final. */
+export const AVISO_PREVIO_SEG = 10
+
+/**
+ * El aviso previo toca una sola vez al bajar a 10 s o menos. `armado` = ya se vio más de 10 s
+ * en este descanso (si arranca con 10 s o menos, o se vuelve con el descanso ya terminado, no toca).
+ */
+export const tocaAvisoPrevio = (armado: boolean, seg: number) => armado && seg > 0 && seg <= AVISO_PREVIO_SEG
+
 export const reiniciar = (t: EstadoTemporizador, ahora: number) => iniciar(t.etiqueta, t.inicial, ahora)
 
 /** "1:05" */

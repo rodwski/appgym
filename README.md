@@ -37,7 +37,7 @@ npm run preview    # sirve dist/ para probar el service worker
   - `textoIA.ts` (texto del botón «Copiar para revisar con IA»; no se envía a ningún servicio).
   - `enfasis.ts` (reglas v2 §5), `extras.ts` (calentamiento y vuelta a la calma, §7); divisiones, foco secundario, variedad y minutos por día en `ubicacion.ts` y `generar.ts`; ritmo de progresión y frecuencia de descarga en `progresion.ts`,
   - `edicion.ts` (cambios a mano: agregar, quitar/restaurar, fijar y reiniciar la semana; se guardan en `personalizacion` y el motor los respeta las semanas siguientes),
-  - `descanso.ts` (temporizador de descanso: lee el descanso de la dosis, ±15 s, pausa; el aviso vibra y suena con Web Audio, sin internet).
+  - `descanso.ts` (temporizador de descanso: lee el descanso de la dosis, ±15 s, pausa, aviso previo a los 10 s). El aviso (`ui/aviso.ts`) se genera con Web Audio, sin internet, y es configurable en Perfil o con 🔔 en el temporizador: sonido, vibración, volumen, 3 tonos y aviso previo (`DatosApp.temporizador`, v6, APP-13).
 - `tools/` — `validar_biblioteca.py` (corre en CI), `simular.py` (referencia en Python) y `fixture_simular.py`, que genera el fixture con el que las pruebas comprueban que el motor TS elige igual que la referencia.
 - `src/storage/almacen.ts` — persistencia local.
 - `src/storage/respaldo.ts` — exportar/importar respaldo con validación.
