@@ -117,7 +117,7 @@ function registrarSemana(
         ejercicioId: e.ejercicioId,
         espacio: e.espacio,
         valores: Array(e.series).fill(valor(e)),
-        cargaKg: e.cargable ? (e.cargaKg ?? 40) : undefined,
+        cargaKg: e.cargable ? (e.cargaKg ?? 30) : undefined,
         rpe: rpe(e),
       })),
     })
@@ -155,7 +155,7 @@ describe('semana siguiente a partir de una semana registrada', () => {
       const e2 = p2.sesiones.find((x) => x.id === s.id)?.ejercicios.find((x) => x.espacio === e.espacio && x.ejercicioId === e.ejercicioId)
       if (!e2) continue
       if (e.cargable && e.unidad !== 'intervalos' && e.unidad !== 'circuito' && !e.calidad) {
-        expect(e2.cargaKg!).toBeGreaterThan(40)
+        expect(e2.cargaKg!).toBeGreaterThan(30)
         expect(e2.objetivo).toBe(e2.rangoMin)
         subieron++
       }
@@ -171,7 +171,7 @@ describe('semana siguiente a partir de una semana registrada', () => {
     const { plan: p2 } = siguienteSemana(d, AHORA)
     const g1 = todosLos(p1).find(({ e }) => e.cargable && e.bloque === 'principal' && !e.calidad && e.rangoMax > e.rangoMin)!
     const g2 = p2.sesiones.find((s) => s.id === g1.s.id)!.ejercicios.find((x) => x.espacio === g1.e.espacio)!
-    expect(g2.cargaKg).toBe(40)
+    expect(g2.cargaKg).toBe(30)
     expect(g2.objetivo).toBe(g1.e.objetivo + 1)
   })
 

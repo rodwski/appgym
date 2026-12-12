@@ -7,9 +7,11 @@
  * foco principal y días en bici marcados como suaves o fuertes.
  *
  * v3: cambios a mano en las sesiones (ejercicios fijados, quitados y agregados), APP-5.
+ *
+ * v4: equipo exacto (piezas y pesos) y ajustes del plan (reglas v2, APP-6).
  */
 
-export const SCHEMA_VERSION = 3 as const
+export const SCHEMA_VERSION = 4 as const
 
 export type Disciplina = 'enduro' | 'downhill' | 'ambas'
 export type Nivel = 'basico' | 'intermedio' | 'avanzado'
@@ -95,6 +97,26 @@ export interface Ambiente {
   lugar: LugarEntreno
 }
 
+// ───────────────────────── Equipo exacto (reglas v2 §1) ─────────────────────────
+
+/** Pesos de las piezas que los piden (reglas v2 §1.1). */
+export interface PesosEquipo {
+  /** Peso máximo de una mancuerna (se asume un par y saltos de 2 kg); pesosKg solo si son fijas. */
+  mancuernas?: { pesoMaxKg: number; pesosKg?: number[] }
+  /** Repetir el peso si hay dos iguales. */
+  kettlebell?: { pesosKg: number[] }
+  /** Kg totales de discos (la barra suma 20 kg aparte). */
+  discos?: { totalKg: number }
+  balon_medicinal?: { pesosKg: number[] }
+}
+
+export interface Equipo {
+  /** Atajo con el que se pre-marcó (solo etiqueta). */
+  atajo: LugarEntreno | null
+  piezas: string[]
+  pesos: PesosEquipo
+}
+
 export type FocoPrincipal = 'fuerza' | 'potencia' | 'resistencia' | 'movilidad' | 'tecnica' | 'prevencion' | 'carrera'
 export const NOMBRE_FOCO: Record<FocoPrincipal, string> = {
   fuerza: 'Fuerza',
@@ -126,9 +148,57 @@ export interface Disponibilidad {
   diasBici: DiaBici[]
 }
 
+// ───────────────────────── Ajustes del plan (reglas v2 §2–§10) ─────────────────────────
+
+export type Division = 'automatica' | 'cuerpo_completo' | 'superior_inferior' | 'empuje_traccion_piernas'
+export const NOMBRE_DIVISION: Record<Division, string> = {
+  automatica: 'Automática (recomendada)',
+  cuerpo_completo: 'Cuerpo completo',
+  superior_inferior: 'Superior / inferior',
+  empuje_traccion_piernas: 'Empuje / tracción / piernas',
+}
+export type FocoSecundario = Exclude<FocoPrincipal, 'carrera'>
+export type ZonaEnfasis = 'core' | 'agarre' | 'piernas' | 'espalda' | 'hombros'
+export const NOMBRE_ENFASIS: Record<ZonaEnfasis, string> = {
+  core: 'Core',
+  agarre: 'Agarre y antebrazo',
+  piernas: 'Piernas',
+  espalda: 'Espalda',
+  hombros: 'Hombros',
+}
+export type Variedad = 'baja' | 'normal' | 'alta'
+export type Ritmo = 'conservador' | 'normal' | 'agresivo'
+export type FrecuenciaDescarga = 'automatica' | 3 | 4 | 5 | 6
+
+export interface AjustesPlan {
+  division: Division
+  focoSecundario?: FocoSecundario
+  /** Máximo 2 zonas. */
+  enfasis: ZonaEnfasis[]
+  variedad: Variedad
+  calentamientoMin: 5 | 10
+  vueltaCalmaMin: 0 | 5 | 10
+  /** Minutos de un día concreto (20–120); sin valor usa minutosSesion. */
+  minutosPorDia: Partial<Record<DiaSemana, number>>
+  ritmo: Ritmo
+  descarga: FrecuenciaDescarga
+}
+
+/** Valores por defecto: reproducen el plan de antes de los ajustes (reglas v2 §0, columna «Migración»). */
+export const ajustesPorDefecto = (): AjustesPlan => ({
+  division: 'automatica',
+  enfasis: [],
+  variedad: 'normal',
+  calentamientoMin: 5,
+  vueltaCalmaMin: 0,
+  minutosPorDia: {},
+  ritmo: 'normal',
+  descarga: 'automatica',
+})
+
 // ───────────────────────── Plan ─────────────────────────
 
-export type CodigoPlantilla = 'F1' | 'F2' | 'P' | 'P2' | 'R' | 'M' | 'T'
+export type CodigoPlantilla = 'F1' | 'F2' | 'P' | 'P2' | 'R' | 'M' | 'T' | 'I1' | 'I2' | 'S1' | 'S2' | 'EMP' | 'TIR'
 export type ClaseSesion = 'DURA' | 'MEDIA' | 'SUAVE'
 export type BloqueEspacio =
   | 'activacion'
@@ -174,6 +244,22 @@ export interface EjercicioPlan {
   avisos: string[]
   /** Indicación de progresión para esta semana (por ejemplo, "Sube 2,5 kg"). */
   nota?: string
+  /** Pieza con la que se carga el ejercicio (reglas v2 §1.4), por ejemplo "kettlebell". */
+  pieza?: string
+  /** Ritmo conservador: semanas seguidas cumpliendo la condición de subir (reglas v2 §9). */
+  semanasListo?: number
+  /** Llegó al peso máximo del equipo: progresa por repeticiones y luego por tempo (reglas v2 §1.4). */
+  tope?: { fase: 'reps' | 'tempo'; semanas: number }
+  /** Tempo indicado, por ejemplo "3-0-1" (bajada lenta). */
+  tempo?: string
+}
+
+/** Calentamiento o vuelta a la calma de una sesión (reglas v2 §7). No se registra ni progresa. */
+export interface BloqueExtra {
+  minutos: number
+  items: { ejercicioId?: string; texto: string }[]
+  /** Calentamiento de 10 min: mostrar series de aproximación del primer principal con carga. */
+  aproximacion?: boolean
 }
 
 export interface SesionPlan {
@@ -185,6 +271,10 @@ export interface SesionPlan {
   nota?: string
   ejercicios: EjercicioPlan[]
   avisos: string[]
+  /** Minutos disponibles ese día. */
+  minutos?: number
+  calentamiento?: BloqueExtra
+  vueltaCalma?: BloqueExtra
 }
 
 export type TipoSemana = 'carga' | 'descarga' | 'carrera' | 'repetida'
@@ -274,6 +364,10 @@ export interface DatosApp {
   videos: Record<string, string>
   /** Cambios a mano en las sesiones (v3). Vacío = plan como lo arma el motor. */
   personalizacion: Personalizacion
+  /** Equipo exacto (v4). null = el del atajo de `ambiente.lugar`. */
+  equipo: Equipo | null
+  /** Ajustes del plan (v4). */
+  ajustes: AjustesPlan
 }
 
 export function datosVacios(): DatosApp {
@@ -289,5 +383,7 @@ export function datosVacios(): DatosApp {
     registros: [],
     videos: {},
     personalizacion: personalizacionVacia(),
+    equipo: null,
+    ajustes: ajustesPorDefecto(),
   }
 }

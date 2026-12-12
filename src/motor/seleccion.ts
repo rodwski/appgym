@@ -1,5 +1,5 @@
-import type { BloqueEspacio, CodigoPlantilla, FocoPrincipal } from '../domain/types'
-import { EJERCICIOS, ejercicio, type Ejercicio, type Espacio } from './biblioteca'
+import type { BloqueEspacio, CodigoPlantilla, FocoPrincipal, FocoSecundario } from '../domain/types'
+import { EJERCICIOS, ejercicio, REGION_PATRON, type Ejercicio, type Espacio } from './biblioteca'
 import { esElegible, ORDEN_NIVEL, type ContextoFiltro } from './elegibilidad'
 import { sha1 } from './sha1'
 
@@ -19,6 +19,8 @@ export const esBloqueFijo = (b: BloqueEspacio) => b === 'principal' || b === 'ac
 
 export interface ContextoSeleccion extends ContextoFiltro {
   focoPrincipal: FocoPrincipal
+  /** Reglas v2 §4: solo desempata (criterio 4b). */
+  focoSecundario?: FocoSecundario
   plantilla: CodigoPlantilla
   /** Clave de rotación para el desempate (mesocicloId o mesocicloId + semana). */
   claveRotacion: (espacio: Espacio) => string
@@ -41,6 +43,7 @@ function claveOrden(e: Ejercicio, esp: Espacio, i: number, ctx: ContextoSeleccio
     bool(!COMPAT[bl].has(e.bloque)),
     bl === 'circuito' ? 0 : bool(e.bloque !== bl),
     fijo ? bool(!(e.focos as string[]).includes(focoUsuario)) : 0,
+    fijo && ctx.focoSecundario ? bool(!(e.focos as string[]).includes(ctx.focoSecundario)) : 0,
     fijo ? (ctx.nivel === 'basico' ? ORDEN_NIVEL[e.nivel] : -ORDEN_NIVEL[e.nivel]) : 0,
     sha1(e.id + ctx.claveRotacion(esp) + ctx.plantilla + String(i)),
   ]
@@ -75,7 +78,14 @@ export function candidatos(esp: Espacio, i: number, ctx: ContextoSeleccion): Eje
       (!foco || (esp.bloque !== 'principal' && esp.bloque !== 'circuito') || e.focos.includes(foco)),
   )
   if (c.length === 0 && foco) {
-    c = b.filter((e) => e.focos.includes(foco) && COMPAT[esp.bloque].has(e.bloque) && e.bloque !== 'tecnica')
+    const region = esp.regionPasoB
+    c = b.filter(
+      (e) =>
+        e.focos.includes(foco) &&
+        COMPAT[esp.bloque].has(e.bloque) &&
+        e.bloque !== 'tecnica' &&
+        (!region || REGION_PATRON[e.patron] === region || REGION_PATRON[e.patron] === 'core'),
+    )
   }
   const claves = new Map(c.map((e) => [e.id, claveOrden(e, esp, i, ctx)]))
   return c.sort((x, y) => comparar(claves.get(x.id)!, claves.get(y.id)!))
@@ -83,6 +93,18 @@ export function candidatos(esp: Espacio, i: number, ctx: ContextoSeleccion): Eje
 
 export function llenarEspacio(esp: Espacio, i: number, ctx: ContextoSeleccion): Ejercicio | null {
   return candidatos(esp, i, ctx)[0] ?? null
+}
+
+/**
+ * Reglas v2 §6: al rotar, si sale el mismo ejercicio del período anterior y hay otro candidato
+ * igual en los criterios 1–5, se toma el siguiente.
+ */
+export function llenarEvitando(esp: Espacio, i: number, ctx: ContextoSeleccion, evitar: string): Ejercicio | null {
+  const c = candidatos(esp, i, ctx)
+  if (c.length < 2 || c[0].id !== evitar) return c[0] ?? null
+  const k0 = claveOrden(c[0], esp, i, ctx).slice(0, -1)
+  const k1 = claveOrden(c[1], esp, i, ctx).slice(0, -1)
+  return comparar(k0, k1) === 0 ? c[1] : c[0]
 }
 
 /**

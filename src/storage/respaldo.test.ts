@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { datosEjemplo } from '../domain/ejemplo'
-import { datosVacios, SCHEMA_VERSION } from '../domain/types'
+import { ajustesPorDefecto, datosVacios, SCHEMA_VERSION } from '../domain/types'
 import { ErrorRespaldo, nombreArchivoRespaldo, parsearRespaldo, serializarRespaldo } from './respaldo'
 
 describe('respaldo', () => {
@@ -74,11 +74,13 @@ describe('migración v1 → v2', () => {
 
 describe('migración v2 → v3 (cambios a mano)', () => {
   it('un respaldo v2 entra con los cambios a mano vacíos y sin perder nada', () => {
-    const { personalizacion: _x, ...v2 } = { ...datosEjemplo(), version: 2 }
+    const { personalizacion: _x, equipo: _e, ajustes: _a, ...v2 } = { ...datosEjemplo(), version: 2 }
     void _x
+    void _e
+    void _a
     const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: v2 }))
     expect(d).toEqual({ ...datosEjemplo(), personalizacion: { fijados: [], quitados: [], agregados: [] } })
-    expect(d.version).toBe(3)
+    expect(d.version).toBe(4)
   })
 
   it('los cambios a mano entran en el respaldo y vuelven igual', () => {
@@ -108,5 +110,57 @@ describe('migración v2 → v3 (cambios a mano)', () => {
   it('rechaza cambios a mano que no son un objeto', () => {
     const datos = { ...datosEjemplo(), personalizacion: [1, 2] }
     expect(() => parsearRespaldo(JSON.stringify({ app: 'appgym', datos }))).toThrow('cambios a mano')
+  })
+})
+
+describe('migración v3 → v4 (equipo exacto y ajustes del plan)', () => {
+  it('un respaldo v3 entra con el equipo del atajo y ajustes que dan el mismo plan', () => {
+    const { equipo: _e, ajustes: _a, ...v3 } = { ...datosEjemplo(), version: 3 }
+    void _e
+    void _a
+    const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: v3 }))
+    expect(d.version).toBe(4)
+    expect(d.equipo).toBeNull()
+    expect(d.ajustes).toEqual(ajustesPorDefecto())
+    expect(d.ajustes.vueltaCalmaMin).toBe(0)
+    expect(d.planes).toEqual(datosEjemplo().planes)
+  })
+
+  it('el equipo y los ajustes entran en el respaldo y vuelven igual', () => {
+    const original = {
+      ...datosEjemplo(),
+      equipo: {
+        atajo: 'casa' as const,
+        piezas: ['kettlebell', 'banco', 'pared', 'trx'],
+        pesos: { kettlebell: { pesosKg: [12, 16, 16] } },
+      },
+      ajustes: {
+        ...ajustesPorDefecto(),
+        division: 'superior_inferior' as const,
+        focoSecundario: 'movilidad' as const,
+        enfasis: ['agarre' as const, 'core' as const],
+        variedad: 'alta' as const,
+        calentamientoMin: 10 as const,
+        vueltaCalmaMin: 5 as const,
+        minutosPorDia: { lun: 45, sab: 90 },
+        ritmo: 'conservador' as const,
+        descarga: 5 as const,
+      },
+    }
+    expect(parsearRespaldo(serializarRespaldo(original))).toEqual(original)
+  })
+
+  it('descarta piezas desconocidas y valores inválidos', () => {
+    const raro = {
+      ...datosEjemplo(),
+      equipo: { atajo: 'luna', piezas: ['kettlebell', 'nave'], pesos: { kettlebell: { pesosKg: [16, -3, 'x'] } } },
+      ajustes: { division: 'rara', enfasis: ['core', 'agarre', 'piernas'], minutosPorDia: { lun: 5, mar: 60 }, descarga: 9 },
+    }
+    const d = parsearRespaldo(JSON.stringify({ app: 'appgym', datos: raro }))
+    expect(d.equipo).toEqual({ atajo: null, piezas: ['kettlebell'], pesos: { kettlebell: { pesosKg: [16] } } })
+    expect(d.ajustes.division).toBe('automatica')
+    expect(d.ajustes.enfasis).toEqual(['core', 'agarre'])
+    expect(d.ajustes.minutosPorDia).toEqual({ mar: 60 })
+    expect(d.ajustes.descarga).toBe('automatica')
   })
 })

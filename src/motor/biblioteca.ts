@@ -17,6 +17,11 @@ export interface Ejercicio {
   nombre: string
   descripcion: string
   equipo: string[]
+  /** Grupos de piezas: hace falta al menos una de cada grupo (reglas v2 §1.3). */
+  equipoReq: string[][]
+  /** Carga con pesas (reglas v2 §1.4); null = sin pesas. */
+  carga: { piezas: string[]; modo: 'par' | 'una' | 'barra' | 'maquina'; minKg: number; opcional: boolean } | null
+  /** Derivado de los atajos (solo informativo en v2). */
   ambientes: string[]
   patron: string
   focos: FocoEjercicio[]
@@ -37,11 +42,18 @@ export interface Espacio {
   bloque: BloqueEspacio
   patrones: string[]
   focoPreferido: FocoEjercicio | null
+  /** Paso B solo con patrones de esta región o de core (reglas v2 §3bis). */
+  regionPasoB?: 'superior' | 'inferior' | 'core'
 }
+
+export type Region = 'superior' | 'inferior' | 'core' | 'general'
 
 export const EJERCICIOS: readonly Ejercicio[] = datosEjercicios.ejercicios as Ejercicio[]
 export const PLANTILLAS: Record<CodigoPlantilla, Espacio[]> = datosPlantillas as Record<CodigoPlantilla, Espacio[]>
 export const ETIQUETAS = datosEjercicios.enums
+export const REGION_PATRON: Record<string, Region> = Object.fromEntries(
+  Object.entries(datosEjercicios.regionPatron as Record<Region, string[]>).flatMap(([r, ps]) => ps.map((p) => [p, r as Region])),
+)
 
 const POR_ID = new Map(EJERCICIOS.map((e) => [e.id, e]))
 
@@ -63,4 +75,10 @@ export const NOMBRE_PLANTILLA: Record<CodigoPlantilla, string> = {
   R: 'Resistencia (circuito)',
   M: 'Movilidad y prevención',
   T: 'Técnica en bici',
+  I1: 'Piernas A (sentadilla + bisagra)',
+  I2: 'Piernas B (potencia + unilateral)',
+  S1: 'Tren superior A (tirón vertical + empuje)',
+  S2: 'Tren superior B (tirón horizontal + empuje vertical)',
+  EMP: 'Empuje',
+  TIR: 'Tracción y agarre',
 }

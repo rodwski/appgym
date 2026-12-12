@@ -392,10 +392,10 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
   const video = datos.videos[e.id] ?? e.video
   let alternativas: ReturnType<typeof alternativasElegibles> = []
   try {
-    const { perfil, ambiente } = entradaMotor(datos)
+    const { perfil, kit } = entradaMotor(datos)
     alternativas = alternativasElegibles(
       e.id,
-      { ambiente, nivel: perfil.nivel, lesiones: normalizarLesiones(datos.salud.lesiones) },
+      { kit, nivel: perfil.nivel, lesiones: normalizarLesiones(datos.salud.lesiones) },
       new Set(sesion.ejercicios.map((x) => x.ejercicioId)),
     )
   } catch {

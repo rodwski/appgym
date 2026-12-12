@@ -23,12 +23,13 @@ import {
   espacioAgregado,
   generarPlan,
   prescribirEn,
+  enfasisDe,
 } from './generar'
 import { siguienteSemana } from './progresion'
 
 function filtroDe(datos: DatosApp): ContextoFiltro {
-  const { perfil, ambiente, lesiones } = entradaMotor(datos)
-  return { ambiente, nivel: perfil.nivel, lesiones }
+  const { perfil, kit, lesiones } = entradaMotor(datos)
+  return { kit, nivel: perfil.nivel, lesiones }
 }
 
 /** Plan editable: el último, si no está cerrado. */
@@ -84,7 +85,7 @@ export function agregarEjercicio(datos: DatosApp, sesionId: string, ejercicioId:
   const usados = [...p.agregados.filter((c) => c.sesion === clave).map((c) => c.espacio), ...s.ejercicios.map((x) => x.espacio)]
   const espacio = Math.max(ESPACIO_AGREGADO - 1, ...usados) + 1
   const { perfil } = entradaMotor(datos)
-  const ep = prescribirEn(e, espacioAgregado(e), espacio, s.plantilla, filtroDe(datos), perfil, plan.tipo)
+  const ep = prescribirEn(e, espacioAgregado(e), espacio, s.plantilla, filtroDe(datos), perfil, plan.tipo, enfasisDe(datos))
   return conSesion(datos, plan, { ...s, ejercicios: [...s.ejercicios, ep] }, {
     ...p,
     agregados: [...p.agregados, { sesion: clave, espacio, ejercicioId: e.id }],
@@ -134,7 +135,7 @@ export function restaurarEjercicio(datos: DatosApp, sesionId: string, espacio: n
     return { ...datos, personalizacion: nueva }
   }
   const { perfil } = entradaMotor(datos)
-  const ep = prescribirEn(e, esp, espacio, s.plantilla, filtro, perfil, plan.tipo)
+  const ep = prescribirEn(e, esp, espacio, s.plantilla, filtro, perfil, plan.tipo, enfasisDe(datos))
   return conSesion(datos, plan, { ...s, ejercicios: ordenar([...s.ejercicios, ep]) }, nueva)
 }
 

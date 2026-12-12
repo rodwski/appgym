@@ -1,6 +1,10 @@
 import {
   NOMBRE_ZONA,
+  type AjustesPlan,
+  type Equipo,
   type Completada,
+  type Nivel,
+  type Ritmo,
   type DatosApp,
   type EjercicioPlan,
   type EjercicioRegistrado,
@@ -10,7 +14,8 @@ import {
   type Zona,
 } from '../domain/types'
 import { ejercicio, type Ejercicio } from './biblioteca'
-import { esElegible, normalizarLesiones, zonasConPrecaucion } from './elegibilidad'
+import { esElegible, normalizarLesiones, ORDEN_NIVEL, zonasConPrecaucion } from './elegibilidad'
+import { infoCarga, redondearAbajoKit, redondearArribaKit, topeCarga, tuPieza, type InfoCarga } from './equipo'
 import { diasEntre, lunesDe, sumarDias } from './fechas'
 import { cambiosDeSesion, claveEspacio, claveSesion, entradaMotor, generarPlan } from './generar'
 
@@ -26,7 +31,66 @@ export interface EstadoProgresion {
   semanasRpeBajo: number
   listoParaProgresar?: boolean
   nota?: string
+  semanasListo?: number
+  tope?: EjercicioPlan['tope']
+  tempo?: string
   resultado: Resultado
+}
+
+/** Reglas v2 §9: números de cada ritmo de progresión (normal = v1). */
+export const RITMOS: Record<
+  Ritmo,
+  {
+    semanasSubir: number
+    pctInferior: number
+    pctResto: number
+    salto: { inferior: number; resto: number } | null
+    topeRedondeo: number
+    noCargable: { reps: number; segundos: number; metros: number; cadaSemanas: number }
+    semanasCalidad: number
+  }
+> = {
+  conservador: {
+    semanasSubir: 2,
+    pctInferior: 2.5,
+    pctResto: 1.25,
+    salto: null,
+    topeRedondeo: 1.1,
+    noCargable: { reps: 1, segundos: 5, metros: 5, cadaSemanas: 2 },
+    semanasCalidad: 3,
+  },
+  normal: {
+    semanasSubir: 1,
+    pctInferior: 5,
+    pctResto: 2.5,
+    salto: null,
+    topeRedondeo: 1.1,
+    noCargable: { reps: 1, segundos: 5, metros: 5, cadaSemanas: 1 },
+    semanasCalidad: 2,
+  },
+  agresivo: {
+    semanasSubir: 1,
+    pctInferior: 7.5,
+    pctResto: 5,
+    salto: { inferior: 10, resto: 7.5 },
+    topeRedondeo: 1.125,
+    noCargable: { reps: 2, segundos: 10, metros: 10, cadaSemanas: 1 },
+    semanasCalidad: 2,
+  },
+}
+
+/** Reglas v2 §9: con 50 años o más, o con una lesión actual, como máximo ritmo normal. */
+export function ritmoEfectivo(ritmo: Ritmo, edad: number | undefined, conLesionActual: boolean): Ritmo {
+  return ritmo === 'agresivo' && ((edad ?? 0) >= 50 || conLesionActual) ? 'normal' : ritmo
+}
+
+/** Reglas v2 §10: semanas de carga antes de descargar, con los topes de seguridad. */
+export function semanasCarga(nivel: Nivel, opcion: AjustesPlan['descarga'], edad: number | undefined, ritmo: Ritmo): number {
+  let n: number = opcion === 'automatica' ? SEMANAS_CARGA[nivel] : opcion
+  if ((edad ?? 0) >= 50) n = Math.min(n, 4)
+  if (ritmo === 'agresivo') n = Math.min(n, 4)
+  if (nivel === 'avanzado') n = Math.min(n, 5)
+  return Math.min(n, 6)
 }
 
 const TREN_INFERIOR = new Set(['sentadilla', 'unilateral_pierna', 'bisagra', 'extension_cadera', 'acarreo', 'locomocion'])
@@ -38,8 +102,6 @@ export function incrementoCarga(e: Ejercicio): number {
   return 2.5
 }
 
-const redondearArriba = (v: number, inc: number) => Math.ceil(v / inc - 1e-9) * inc
-const redondearAbajo = (v: number, inc: number) => Math.floor(v / inc + 1e-9) * inc
 const kg = (n: number) => Math.round(n * 100) / 100
 
 export interface OpcionesProgresion {
@@ -47,6 +109,10 @@ export interface OpcionesProgresion {
   conPrecaucion: boolean
   /** Semana previa a una carrera: no se suben cargas (§7). */
   sinSubirCarga: boolean
+  /** Reglas v2 §9 (por defecto normal = v1). */
+  ritmo?: Ritmo
+  /** Pieza y pesos del kit para el incremento y el tope (reglas v2 §1.4). Sin dato: incrementos v1 y sin tope. */
+  info?: InfoCarga | null
 }
 
 /** Aplica §8.2–§8.4 a un ejercicio a partir de lo registrado. */
@@ -63,6 +129,9 @@ export function progresar(
     semanasSinProgreso: ep.semanasSinProgreso,
     semanasRpeBajo: ep.semanasRpeBajo,
     listoParaProgresar: ep.listoParaProgresar,
+    semanasListo: ep.semanasListo,
+    tope: ep.tope,
+    tempo: ep.tempo,
     resultado: 'sin_registro',
   }
   if (!reg || reg.valores.length === 0) return base
@@ -73,14 +142,25 @@ export function progresar(
   const hechas = reg.valores.slice(0, S)
   const completas = reg.valores.length >= S
 
+  // Reglas v2 §9: ritmo de progresión. Con precaución y ritmo distinto de normal se usa conservador.
+  const ritmo: Ritmo = op.conPrecaucion && (op.ritmo ?? 'normal') !== 'normal' ? 'conservador' : (op.ritmo ?? 'normal')
+  const R = RITMOS[ritmo]
+  const info = op.info ?? null
+  const inc = info && !info.lista ? info.paso : incrementoCarga(e)
+
   // §8.4 potencia y técnica: no suben repeticiones; si RPE ≤ 6 dos semanas, subir dificultad.
   if (ep.calidad) {
     const bajo = completas && rpe <= 6 ? base.semanasRpeBajo + 1 : 0
-    if (bajo >= 2 && !op.sinSubirCarga) {
+    if (bajo >= R.semanasCalidad && !op.sinSubirCarga) {
       const r: EstadoProgresion = { ...base, semanasRpeBajo: 0, resultado: 'sube' }
       if (ep.cargable && base.cargaKg) {
-        r.cargaKg = kg(base.cargaKg + 2)
-        r.nota = 'Sube 2 kg: la semana pasada fue fácil.'
+        const pedida = info?.lista ? (info.lista.find((w) => w > base.cargaKg!) ?? base.cargaKg + 2) : base.cargaKg + 2
+        const t = topeCarga(kg(pedida), info, inc)
+        r.cargaKg = t.cargaKg
+        if (t.enTope && r.cargaKg <= base.cargaKg) {
+          if (e.progresaA) r.listoParaProgresar = true
+          r.nota = `Llegaste al peso máximo de ${tuPieza(info!.pieza!)} (${info!.max} kg): sube la dificultad con una variante más difícil.`
+        } else r.nota = `Sube a ${r.cargaKg} kg: la semana pasada fue fácil.`
       } else {
         if (e.progresaA) r.listoParaProgresar = true
         r.nota = 'Sube la dificultad: cajón más alto, balón más pesado o una variante más difícil.'
@@ -95,21 +175,56 @@ export function progresar(
 
   if (ep.cargable && ep.unidad !== 'intervalos' && ep.unidad !== 'circuito') {
     const fallo = !completas || hechas.some((v) => v < rMin) || rpe >= robj + 1.5
-    if (completas && hechas.every((v) => v >= rMax) && rpe <= robj) {
-      const ok = { ...base, semanasFallo: 0, semanasSinProgreso: 0, resultado: 'sube' as const }
+    // Reglas v2 §1.4 paso 2–3: en el tope con tempo, progresa dentro del rango base; 2 semanas cumplidas → listo.
+    if (base.tope?.fase === 'tempo' && !fallo && completas && hechas.every((v) => v >= ep.objetivo) && rpe <= robj + 0.5) {
+      const semanas = base.tope.semanas + 1
+      const listo = semanas >= 2
+      return {
+        ...base,
+        objetivo: Math.min(rMax, ep.objetivo + 1),
+        semanasFallo: 0,
+        semanasSinProgreso: 0,
+        tope: { fase: 'tempo', semanas },
+        tempo: '3-0-1',
+        listoParaProgresar: listo || base.listoParaProgresar,
+        resultado: 'sube',
+        nota: listo && info
+          ? `Llegaste al peso máximo de ${tuPieza(info.pieza!)} (${info.max} kg): al empezar el próximo bloque cambia a una variante más difícil.`
+          : 'Sigue con la bajada lenta (tempo 3-0-1).',
+      }
+    }
+    // Por encima del rango (salto de carga grande o tope del equipo) la meta es el objetivo de la semana.
+    const meta = Math.max(rMax, ep.objetivo)
+    const topeReps = Math.min(rMax + 4, Math.floor(rMax * 1.5))
+    if (completas && hechas.every((v) => v >= meta) && rpe <= robj) {
+      const ok = { ...base, semanasFallo: 0, semanasSinProgreso: 0, semanasListo: 0, resultado: 'sube' as const }
       if (op.sinSubirCarga) return { ...ok, resultado: 'mantiene', nota: 'Semana previa a la carrera: mantén la carga.' }
       const carga = base.cargaKg
       if (!carga) return { ...ok, objetivo: rMin, nota: 'Llegaste al tope del rango: sube un poco la carga y anótala.' }
-      let pct = TREN_INFERIOR.has(e.patron) ? 5 : 2.5
-      if (op.conPrecaucion) pct /= 2
-      const inc = incrementoCarga(e)
-      const nueva = redondearArriba(carga * (1 + pct / 100), inc)
-      if (nueva > carga * 1.1) {
-        return { ...ok, objetivo: rMax + 1, nota: 'Con este peso el salto de carga es grande: suma 1 repetición.' }
+      // Reglas v2 §1.4: progresión en el tope del equipo (repeticiones → tempo → variante más difícil).
+      if (base.tope && info && carga >= info.max - 1e-9) return progresarEnTope(ok, ep, info, rMin, topeReps)
+      // Reglas v2 §9: el ritmo conservador pide 2 semanas seguidas cumpliendo.
+      const listo = (base.semanasListo ?? 0) + 1
+      if (listo < R.semanasSubir) {
+        return { ...ok, resultado: 'mantiene', semanasListo: listo, nota: 'Bien: si lo repites la semana que viene, sube la carga.' }
       }
-      return { ...ok, objetivo: rMin, cargaKg: kg(nueva), nota: `Sube a ${kg(nueva)} kg y vuelve a ${rMin} repeticiones.` }
+      const inferior = TREN_INFERIOR.has(e.patron)
+      let pct = inferior ? R.pctInferior : R.pctResto
+      if (R.salto && rpe <= robj - 1.5) pct = inferior ? R.salto.inferior : R.salto.resto
+      if (op.conPrecaucion && ritmo === 'normal') pct /= 2
+      const nueva = redondearArribaKit(carga * (1 + pct / 100), info, inc)
+      const t = topeCarga(nueva, info, inc)
+      if (t.enTope || (info && t.cargaKg <= carga && carga >= info.max - 1e-9)) {
+        return progresarEnTope({ ...ok, cargaKg: t.cargaKg }, { ...ep, objetivo: Math.max(ep.objetivo, rMax) }, info!, rMin, topeReps, true)
+      }
+      if (nueva > carga * R.topeRedondeo && ep.objetivo < topeReps) {
+        const objetivo = Math.max(ep.objetivo, rMax) + 1
+        return { ...ok, objetivo, nota: 'Con este peso el salto de carga es grande: suma 1 repetición.' }
+      }
+      return { ...ok, tope: undefined, tempo: undefined, objetivo: rMin, cargaKg: kg(t.cargaKg), nota: `Sube a ${kg(t.cargaKg)} kg y vuelve a ${rMin} repeticiones.` }
     }
     if (completas && hechas.every((v) => v >= rMin) && rpe <= robj + 0.5) {
+      if (ep.objetivo >= rMax) return { ...base, semanasFallo: 0, semanasSinProgreso: 0, semanasListo: 0, resultado: 'mantiene' }
       const objetivo = Math.min(rMax, ep.objetivo + 1)
       return {
         ...base,
@@ -128,14 +243,17 @@ export function progresar(
         semanasSinProgreso: base.semanasSinProgreso + 1,
         resultado: 'no_progresa',
       }
+      r.semanasListo = 0
       if (semanasFallo >= 2 && base.cargaKg) {
-        r.cargaKg = kg(Math.max(0, redondearAbajo(base.cargaKg * 0.9, incrementoCarga(e))))
+        r.cargaKg = kg(Math.max(0, redondearAbajoKit(base.cargaKg * 0.9, info, inc)))
         r.semanasFallo = 0
+        r.tope = undefined
+        r.tempo = undefined
         r.nota = `Dos semanas sin completar: baja a ${r.cargaKg} kg.`
       }
       return r
     }
-    return { ...base, resultado: 'mantiene' }
+    return { ...base, semanasListo: 0, resultado: 'mantiene' }
   }
 
   // §8.3 no cargables
@@ -143,13 +261,17 @@ export function progresar(
     return { ...base, resultado: 'mantiene' }
   }
   if (completas && hechas.every((v) => v >= ep.objetivo) && rpe <= robj) {
-    const paso = ep.unidad === 'reps' || ep.unidad === 'reps_lado' ? 1 : 5
+    const nc = R.noCargable
+    const semanas = (base.semanasListo ?? 0) + 1
+    if (semanas < nc.cadaSemanas) return { ...base, semanasListo: semanas, semanasSinProgreso: 0, resultado: 'mantiene' }
+    const paso = ep.unidad === 'reps' || ep.unidad === 'reps_lado' ? nc.reps : ep.unidad === 'metros' ? nc.metros : nc.segundos
     const tope = Math.floor(rMax * 1.5)
     const objetivo = Math.min(tope, ep.objetivo + paso)
     const listo = objetivo >= tope && !!e.progresaA
     return {
       ...base,
       objetivo,
+      semanasListo: 0,
       semanasSinProgreso: 0,
       listoParaProgresar: listo || base.listoParaProgresar,
       resultado: objetivo > ep.objetivo ? 'sube' : 'mantiene',
@@ -158,6 +280,47 @@ export function progresar(
   }
   const fallo = hechas.some((v) => v < rMin) || !completas
   return { ...base, semanasSinProgreso: fallo ? base.semanasSinProgreso + 1 : 0, resultado: fallo ? 'no_progresa' : 'mantiene' }
+}
+
+/**
+ * Reglas v2 §1.4: en el peso máximo del equipo, +1 rep por serie hasta rMax + 4 (máx. 1,5 × rMax);
+ * después bajada lenta (tempo 3-0-1) con el rango base; tras 2 semanas con tempo, listo para la
+ * variante más difícil al empezar el próximo bloque.
+ */
+function progresarEnTope(
+  ok: EstadoProgresion,
+  ep: EjercicioPlan,
+  info: InfoCarga,
+  rMin: number,
+  topeReps: number,
+  recienLlega = false,
+): EstadoProgresion {
+  const llegaste = `Llegaste al peso máximo de ${tuPieza(info.pieza!)} (${info.max} kg)`
+  const t = ok.tope ?? { fase: 'reps' as const, semanas: 0 }
+  if (t.fase === 'reps') {
+    if (ep.objetivo < topeReps) {
+      return { ...ok, tope: { fase: 'reps', semanas: t.semanas + 1 }, objetivo: ep.objetivo + 1, nota: `${llegaste}: suma 1 repetición por serie.` }
+    }
+    return {
+      ...ok,
+      tope: { fase: 'tempo', semanas: 0 },
+      objetivo: rMin,
+      tempo: '3-0-1',
+      nota: `${llegaste}: ahora baja en 3 segundos (tempo 3-0-1) y vuelve a ${rMin} repeticiones.`,
+    }
+  }
+  const semanas = recienLlega ? t.semanas : t.semanas + 1
+  const listo = semanas >= 2
+  return {
+    ...ok,
+    objetivo: ep.objetivo,
+    tope: { fase: 'tempo', semanas },
+    tempo: '3-0-1',
+    listoParaProgresar: listo || ok.listoParaProgresar,
+    nota: listo
+      ? `${llegaste}: al empezar el próximo bloque cambia a una variante más difícil.`
+      : `${llegaste}: sigue con la bajada lenta (tempo 3-0-1).`,
+  }
 }
 
 // ───────────────────────── Semana ─────────────────────────
@@ -236,7 +399,7 @@ export function siguienteSemana(
 ): ResumenSemana {
   const prev = datos.planes.at(-1)
   if (!prev) throw new Error('No hay un plan anterior.')
-  const { perfil, foco, ambiente } = entradaMotor(datos)
+  const { perfil, foco, kit, ajustes } = entradaMotor(datos)
   const regs = registrosDePlan(datos, prev)
   const adh = adherencia(prev, regs)
   const motivos: string[] = []
@@ -254,7 +417,8 @@ export function siguienteSemana(
   const sinSubirCarga = difCarrera >= 0 && difCarrera < 14
 
   const lesiones = normalizarLesiones(datos.salud.lesiones)
-  const filtro = { ambiente, nivel: perfil.nivel, lesiones }
+  const filtro = { kit, nivel: perfil.nivel, lesiones }
+  const ritmo = ritmoEfectivo(ajustes.ritmo, perfil.edad, lesiones.some((l) => l.estado === 'actual'))
 
   // Evaluar la progresión de cada ejercicio de la semana pasada.
   const estados = new Map<EjercicioPlan, EstadoProgresion>()
@@ -264,7 +428,8 @@ export function siguienteSemana(
       const e = ejercicio(ep.ejercicioId)
       const r = reg?.ejercicios.find((x) => x.ejercicioId === ep.ejercicioId && x.espacio === ep.espacio)
       const conPrecaucion = zonasConPrecaucion(e, filtro).length > 0
-      estados.set(ep, progresar(ep, prev.tipo === 'descarga' ? undefined : r, e, { conPrecaucion, sinSubirCarga }))
+      const op = { conPrecaucion, sinSubirCarga, ritmo, info: ep.cargable ? infoCarga(e, kit) : null }
+      estados.set(ep, progresar(ep, prev.tipo === 'descarga' ? undefined : r, e, op))
     }
   }
 
@@ -290,7 +455,7 @@ export function siguienteSemana(
     if (principales.length && estancados.length / principales.length >= 0.5) {
       anticipada.push('La mitad de los ejercicios principales no progresó dos semanas seguidas.')
     }
-    if (semanasCargaPrevias >= SEMANAS_CARGA[perfil.nivel]) {
+    if (semanasCargaPrevias >= semanasCarga(perfil.nivel, ajustes.descarga, perfil.edad, ritmo)) {
       tipo = 'descarga'
       motivos.push(`Terminaste ${semanasCargaPrevias} semanas de carga: toca semana de descarga.`)
     } else if (anticipada.length) {
@@ -315,9 +480,30 @@ export function siguienteSemana(
   if (nuevoMeso && ultimaCarga) {
     for (const s of ultimaCarga.sesiones)
       for (const ep of s.ejercicios) {
-        const destino = ejercicio(ep.ejercicioId).progresaA
-        if (ep.listoParaProgresar && destino && esElegible(ejercicio(destino), filtro)) progresiones.set(ep.ejercicioId, destino)
+        if (!ep.listoParaProgresar) continue
+        const actual = ejercicio(ep.ejercicioId)
+        const destino = actual.progresaA
+        if (destino && esElegible(ejercicio(destino), filtro)) progresiones.set(ep.ejercicioId, destino)
+        else if (ep.tope) {
+          // Reglas v2 §1.4: en el tope del equipo y sin progresaA apto, una alternativa más difícil del mismo patrón.
+          const alt = actual.alternativas
+            .map((a) => ejercicio(a.id))
+            .find((x) => x.patron === actual.patron && ORDEN_NIVEL[x.nivel] > ORDEN_NIVEL[actual.nivel] && esElegible(x, filtro))
+          if (alt) progresiones.set(ep.ejercicioId, alt.id)
+        }
       }
+  }
+
+  // Reglas v2 §6: variedad.
+  const mesos = new Set(datos.planes.map((p) => p.mesocicloId))
+  const indiceMesociclo = mesos.size + (nuevoMeso ? 1 : 0)
+  const rotarAccesorios =
+    ajustes.variedad === 'alta' && tipo === 'carga' && !nuevoMeso && semanasCargaPrevias > 0 && semanasCargaPrevias % 2 === 0
+  const evitar = new Map<string, string>()
+  if (ajustes.variedad === 'alta' && nuevoMeso && ultimaCarga) {
+    for (const s of ultimaCarga.sesiones)
+      for (const ep of s.ejercicios)
+        if (ep.bloque === 'principal' || ep.bloque === 'accesorio') evitar.set(claveEspacio(s.dia, s.plantilla, ep.espacio), ep.ejercicioId)
   }
 
   const plan = generarPlan(datos, {
@@ -330,6 +516,9 @@ export function siguienteSemana(
     fijarTodo,
     excluidos,
     progresiones,
+    indiceMesociclo,
+    rotarAccesorios,
+    evitar,
     ahora,
   })
 
@@ -351,10 +540,15 @@ export function siguienteSemana(
             listoParaProgresar: ant.ep.listoParaProgresar,
           })
         } else if (ant?.ep.cargaKg) ep.cargaKg = ant.ep.cargaKg
+        else if (ajustes.variedad !== 'normal' && ep.cargable) ep.cargaKg = ultimaCargaDe(datos, ep.ejercicioId)
         continue
       }
       const ant = buscarAnterior(prev, s.dia, s.plantilla, ep)
-      if (!ant) continue
+      if (!ant) {
+        // Reglas v2 §6: al rotar se usa la última carga registrada de ese ejercicio.
+        if (rotarAccesorios && ep.cargable) ep.cargaKg = ultimaCargaDe(datos, ep.ejercicioId)
+        continue
+      }
       const est = estados.get(ant.ep)!
       if (plan.tipo === 'repetida') {
         Object.assign(ep, {
@@ -369,7 +563,11 @@ export function siguienteSemana(
       }
       if (plan.tipo === 'descarga') {
         ep.objetivo = ant.ep.objetivo
-        if (ant.ep.cargaKg) ep.cargaKg = kg(redondearAbajo(ant.ep.cargaKg * 0.9, incrementoCarga(ejercicio(ep.ejercicioId))))
+        if (ant.ep.cargaKg) {
+          const info = infoCarga(ejercicio(ep.ejercicioId), kit)
+          const inc = info && !info.lista ? info.paso : incrementoCarga(ejercicio(ep.ejercicioId))
+          ep.cargaKg = kg(redondearAbajoKit(ant.ep.cargaKg * 0.9, info, inc))
+        }
         ep.listoParaProgresar = ant.ep.listoParaProgresar
         ep.nota = ep.cargaKg ? `Descarga: ${ep.cargaKg} kg, sin llegar al fallo.` : 'Descarga: movimiento cómodo, sin llegar al fallo.'
         continue
@@ -381,8 +579,14 @@ export function siguienteSemana(
       ep.semanasRpeBajo = est.semanasRpeBajo
       ep.listoParaProgresar = est.listoParaProgresar
       ep.nota = est.nota
+      if (est.semanasListo) ep.semanasListo = est.semanasListo
+      if (est.tope) ep.tope = est.tope
+      if (est.tempo) ep.tempo = est.tempo
     }
   }
+
+  // Reglas v2 §1.4: la carga sugerida nunca supera el peso máximo del equipo (también si cambió el kit).
+  for (const s of plan.sesiones) for (const ep of s.ejercicios) aplicarTopeEquipo(ep, kit)
 
   if (excluidos.size) {
     plan.avisos.push(
@@ -423,4 +627,35 @@ export function guardarRegistro(datos: DatosApp, reg: RegistroSesion): DatosApp 
     }
   }
   return { ...datos, registros, salud: { ...datos.salud, lesiones } }
+}
+
+/** Última carga registrada o sugerida de un ejercicio en el historial. */
+function ultimaCargaDe(datos: DatosApp, id: string): number | undefined {
+  for (let k = datos.registros.length - 1; k >= 0; k--) {
+    const x = datos.registros[k].ejercicios.find((e) => e.ejercicioId === id && e.cargaKg)
+    if (x) return x.cargaKg
+  }
+  for (let k = datos.planes.length - 1; k >= 0; k--) {
+    for (const s of datos.planes[k].sesiones) {
+      const x = s.ejercicios.find((e) => e.ejercicioId === id && e.cargaKg)
+      if (x) return x.cargaKg
+    }
+  }
+  return undefined
+}
+
+/**
+ * Reglas v2 §1.4: baja la carga sugerida al máximo del equipo. Si la carga quedaba por encima,
+ * el ejercicio pasa a progresar en el tope (repeticiones y luego tempo).
+ */
+export function aplicarTopeEquipo(ep: EjercicioPlan, kit: Equipo): void {
+  if (!ep.cargaKg || !ep.cargable) return
+  const info = infoCarga(ejercicio(ep.ejercicioId), kit)
+  if (!info || !Number.isFinite(info.max)) return
+  if (ep.cargaKg > info.max + 1e-9) {
+    const t = topeCarga(ep.cargaKg, info, info.paso)
+    ep.cargaKg = t.cargaKg
+    ep.tope ??= { fase: 'reps', semanas: 0 }
+    ep.nota = `Llegaste al peso máximo de ${tuPieza(info.pieza!)} (${info.max} kg): progresa con más repeticiones.`
+  }
 }

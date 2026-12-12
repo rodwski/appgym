@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DiaSemana, FocoPrincipal, LugarEntreno, Nivel } from '../domain/types'
+import type { DiaSemana, Equipo, FocoPrincipal, FocoSecundario, LugarEntreno, Nivel } from '../domain/types'
 import { EJERCICIOS, ejercicio, PLANTILLAS } from './biblioteca'
 import { esElegible } from './elegibilidad'
 import { generarPlan } from './generar'
@@ -95,17 +95,19 @@ describe('filtro por ambiente y nivel', () => {
   })
 })
 
-describe('selección igual a la referencia simular.py (APP-1)', () => {
-  it(`${fixture.length} plantillas llenadas igual`, () => {
+describe('selección igual a la referencia simular.py (reglas v2: 13 plantillas, kits y foco secundario)', () => {
+  const kits = Object.fromEntries(Object.entries(fixture.kits).map(([k, v]) => [k, { atajo: null, ...v } as Equipo]))
+  it(`${fixture.casos.length} plantillas llenadas igual`, () => {
     let distintos = 0
-    for (const c of fixture) {
+    for (const c of fixture.casos) {
       const usados = new Set<string>()
       const ids = PLANTILLAS[c.plantilla as keyof typeof PLANTILLAS].map((esp, i) => {
         const ctx: ContextoSeleccion = {
-          ambiente: c.ambiente as LugarEntreno,
+          kit: kits[c.kit],
           nivel: c.nivel as Nivel,
           lesiones: c.lesiones as ContextoSeleccion['lesiones'],
           focoPrincipal: c.focoPrincipal as FocoPrincipal,
+          focoSecundario: (c as { focoSecundario?: FocoSecundario }).focoSecundario,
           plantilla: c.plantilla as ContextoSeleccion['plantilla'],
           claveRotacion: () => 'm1',
           usadosSesion: usados,

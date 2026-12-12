@@ -1,4 +1,5 @@
-import { limpiarPersonalizacion, migrarV1, migrarV2 } from '../domain/migracion'
+import { limpiarAjustes, limpiarEquipo, limpiarPersonalizacion, migrarV1, migrarV2, migrarV3 } from '../domain/migracion'
+import { PIEZAS } from '../motor/equipo'
 import { existeEjercicio } from '../motor/biblioteca'
 import { SCHEMA_VERSION, type DatosApp } from '../domain/types'
 
@@ -76,13 +77,15 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     throw new ErrorRespaldo('Faltan los planes o registros en el respaldo.')
   }
   // Migraciones versionadas: cada paso lleva a la versión siguiente sin perder datos.
-  if (d.version < 2) return migrarV2(migrarV1(d))
+  if (d.version < 2) return migrarV3(migrarV2(migrarV1(d)))
   if (d.videos !== undefined && !esObjeto(d.videos)) {
     throw new ErrorRespaldo('Los enlaces de vídeo del respaldo no son válidos.')
   }
   if (d.personalizacion !== undefined && !esObjeto(d.personalizacion)) {
     throw new ErrorRespaldo('Los cambios a mano del respaldo no son válidos.')
   }
+  if (d.equipo != null && !esObjeto(d.equipo)) throw new ErrorRespaldo('El equipo del respaldo no es válido.')
+  if (d.ajustes !== undefined && !esObjeto(d.ajustes)) throw new ErrorRespaldo('Los ajustes del plan del respaldo no son válidos.')
   return {
     version: SCHEMA_VERSION,
     perfil: (d.perfil ?? null) as DatosApp['perfil'],
@@ -96,5 +99,8 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     videos: (d.videos ?? {}) as DatosApp['videos'],
     // v2 no tenía cambios a mano: entran vacíos (mismo plan que antes).
     personalizacion: limpiarPersonalizacion(d.personalizacion, existeEjercicio),
+    // v2 y v3 no tenían equipo exacto ni ajustes: equipo del atajo y ajustes por defecto (mismo plan, reglas v2 §0).
+    equipo: d.version >= 4 ? limpiarEquipo(d.equipo, PIEZAS) : null,
+    ajustes: d.version >= 4 ? limpiarAjustes(d.ajustes) : limpiarAjustes(undefined),
   }
 }

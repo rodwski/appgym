@@ -1,4 +1,4 @@
-import { datosVacios, type DatosApp, type DiaBici, type DiaSemana, type FocoPrincipal, type Lesion, type LugarEntreno, type Nivel } from '../domain/types'
+import { ajustesPorDefecto, datosVacios, type AjustesPlan, type DatosApp, type Equipo, type DiaBici, type DiaSemana, type FocoPrincipal, type Lesion, type LugarEntreno, type Nivel } from '../domain/types'
 
 export interface PerfilPrueba {
   nivel?: Nivel
@@ -10,6 +10,8 @@ export interface PerfilPrueba {
   diasBici?: DiaBici[]
   lesiones?: Pick<Lesion, 'zona' | 'estado'>[]
   fechaCarrera?: string
+  equipo?: Equipo | null
+  ajustes?: Partial<AjustesPlan>
 }
 
 /** Datos de prueba con valores por defecto razonables. */
@@ -27,5 +29,7 @@ export function datosPrueba(p: PerfilPrueba = {}): DatosApp {
       minutosSesion: p.minutos ?? 75,
       diasBici: p.diasBici ?? [{ dia: 'sab', tipo: 'fuerte' }],
     },
+    equipo: p.equipo ?? null,
+    ajustes: { ...ajustesPorDefecto(), ...p.ajustes },
   }
 }

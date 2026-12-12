@@ -1,4 +1,20 @@
-import { ESPACIO_AGREGADO, personalizacionVacia, type CambioSesion, type DatosApp, type DiaSemana, type FocoPrincipal, type Lesion, type LugarEntreno, type Personalizacion, type Zona } from './types'
+import {
+  ajustesPorDefecto,
+  DIAS_SEMANA,
+  ESPACIO_AGREGADO,
+  personalizacionVacia,
+  type AjustesPlan,
+  type CambioSesion,
+  type DatosApp,
+  type DiaSemana,
+  type Equipo,
+  type FocoPrincipal,
+  type Lesion,
+  type LugarEntreno,
+  type Personalizacion,
+  type PesosEquipo,
+  type Zona,
+} from './types'
 
 type Crudo = Record<string, unknown>
 const obj = (v: unknown): Crudo | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Crudo) : null)
@@ -18,7 +34,9 @@ const ZONA_V1: Record<string, Zona | undefined> = {
  * v1 no tenía generador, así que sus planes y registros (solo de ejemplo) no se migran.
  */
 /** Datos con el formato v2 (sin cambios a mano). */
-export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion'> & { version: 2 }
+export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion' | 'equipo' | 'ajustes'> & { version: 2 }
+/** Datos con el formato v3 (sin equipo exacto ni ajustes del plan). */
+export type DatosV3 = Omit<DatosApp, 'version' | 'equipo' | 'ajustes'> & { version: 3 }
 
 export function migrarV1(d: Crudo): DatosV2 {
   const notas: string[] = []
@@ -84,8 +102,70 @@ export function migrarV1(d: Crudo): DatosV2 {
 }
 
 /** v2 → v3: agrega los cambios a mano vacíos; el plan y el historial quedan igual. */
-export function migrarV2(d: DatosV2): DatosApp {
+export function migrarV2(d: DatosV2): DatosV3 {
   return { ...d, version: 3, personalizacion: personalizacionVacia() }
+}
+
+/**
+ * v3 → v4 (reglas v2 §0, columna «Migración»): el equipo queda como el del atajo de
+ * `ambiente.lugar` (equipo null = ese atajo) y los ajustes con los valores que dan el mismo plan.
+ */
+export function migrarV3(d: DatosV3): DatosApp {
+  return { ...d, version: 4, equipo: null, ajustes: ajustesPorDefecto() }
+}
+
+const LUGARES: readonly LugarEntreno[] = ['gimnasio', 'casa', 'sin_equipo', 'exterior']
+const num = (v: unknown, min: number, max: number): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined
+const listaKg = (v: unknown): number[] => (Array.isArray(v) ? v.map((x) => num(x, 0.5, 300)).filter((x): x is number => x !== undefined) : [])
+
+/** Limpia el equipo de un respaldo: piezas del catálogo y pesos numéricos válidos. */
+export function limpiarEquipo(v: unknown, piezasValidas: readonly string[]): Equipo | null {
+  const o = obj(v)
+  if (!o) return null
+  const piezas = [...new Set((Array.isArray(o.piezas) ? o.piezas : []).filter((p): p is string => typeof p === 'string' && piezasValidas.includes(p)))]
+  const pw = obj(o.pesos) ?? {}
+  const pesos: PesosEquipo = {}
+  const m = obj(pw.mancuernas)
+  const mMax = num(m?.pesoMaxKg, 0.5, 300)
+  if (m && mMax !== undefined) {
+    const fijas = listaKg(m.pesosKg)
+    pesos.mancuernas = fijas.length ? { pesoMaxKg: mMax, pesosKg: fijas } : { pesoMaxKg: mMax }
+  }
+  const kb = listaKg(obj(pw.kettlebell)?.pesosKg)
+  if (kb.length) pesos.kettlebell = { pesosKg: kb }
+  const discos = num(obj(pw.discos)?.totalKg, 0, 1000)
+  if (discos !== undefined) pesos.discos = { totalKg: discos }
+  const balon = listaKg(obj(pw.balon_medicinal)?.pesosKg)
+  if (balon.length) pesos.balon_medicinal = { pesosKg: balon }
+  return { atajo: LUGARES.includes(o.atajo as LugarEntreno) ? (o.atajo as LugarEntreno) : null, piezas, pesos }
+}
+
+/** Limpia los ajustes del plan de un respaldo: lo que no es válido vuelve al valor por defecto. */
+export function limpiarAjustes(v: unknown): AjustesPlan {
+  const o = obj(v)
+  const def = ajustesPorDefecto()
+  if (!o) return def
+  const de = <T>(x: unknown, validos: readonly T[], d: T): T => (validos.includes(x as T) ? (x as T) : d)
+  const minutosPorDia: AjustesPlan['minutosPorDia'] = {}
+  const mpd = obj(o.minutosPorDia) ?? {}
+  for (const dia of DIAS_SEMANA) {
+    const n = num(mpd[dia], 20, 120)
+    if (n !== undefined) minutosPorDia[dia] = n
+  }
+  const enfasis = [...new Set((Array.isArray(o.enfasis) ? o.enfasis : []).filter((z) => ['core', 'agarre', 'piernas', 'espalda', 'hombros'].includes(z as string)))].slice(0, 2) as AjustesPlan['enfasis']
+  const sec = de(o.focoSecundario, ['fuerza', 'potencia', 'resistencia', 'movilidad', 'tecnica', 'prevencion'] as const, undefined)
+  return {
+    division: de(o.division, ['automatica', 'cuerpo_completo', 'superior_inferior', 'empuje_traccion_piernas'] as const, def.division),
+    ...(sec ? { focoSecundario: sec } : {}),
+    enfasis,
+    variedad: de(o.variedad, ['baja', 'normal', 'alta'] as const, def.variedad),
+    calentamientoMin: de(o.calentamientoMin, [5, 10] as const, def.calentamientoMin),
+    vueltaCalmaMin: de(o.vueltaCalmaMin, [0, 5, 10] as const, def.vueltaCalmaMin),
+    minutosPorDia,
+    ritmo: de(o.ritmo, ['conservador', 'normal', 'agresivo'] as const, def.ritmo),
+    descarga: de(o.descarga, ['automatica', 3, 4, 5, 6] as const, def.descarga),
+  }
 }
 
 /**
