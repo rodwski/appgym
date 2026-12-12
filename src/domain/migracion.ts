@@ -23,7 +23,11 @@ import {
   type ResultadoTest,
   type Zona,
   CODIGOS_PRUEBA,
+  MAX_NOTA,
   ZONAS,
+  type EjercicioRegistrado,
+  type RegistroSesion,
+  type SerieRegistrada,
 } from './types'
 
 type Crudo = Record<string, unknown>
@@ -44,15 +48,17 @@ const ZONA_V1: Record<string, Zona | undefined> = {
  * v1 no tenía generador, así que sus planes y registros (solo de ejemplo) no se migran.
  */
 /** Datos con el formato v2 (sin cambios a mano). */
-export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion' | 'equipo' | 'ajustes' | 'tests' | 'temporizador'> & { version: 2 }
+export type DatosV2 = Omit<DatosApp, 'version' | 'personalizacion' | 'equipo' | 'ajustes' | 'tests' | 'temporizador' | 'notasEjercicio'> & { version: 2 }
 /** Datos con el formato v3 (sin equipo exacto ni ajustes del plan). */
-export type DatosV3 = Omit<DatosApp, 'version' | 'equipo' | 'ajustes' | 'tests' | 'temporizador'> & { version: 3 }
+export type DatosV3 = Omit<DatosApp, 'version' | 'equipo' | 'ajustes' | 'tests' | 'temporizador' | 'notasEjercicio'> & { version: 3 }
 /** Datos con el formato v4 (sin historial de tests). */
-export type DatosV4 = Omit<DatosApp, 'version' | 'tests' | 'temporizador'> & { version: 4 }
+export type DatosV4 = Omit<DatosApp, 'version' | 'tests' | 'temporizador' | 'notasEjercicio'> & { version: 4 }
 /** Datos con el formato v5 (sin ajustes del aviso del temporizador). */
-export type DatosV5 = Omit<DatosApp, 'version' | 'temporizador'> & { version: 5 }
+export type DatosV5 = Omit<DatosApp, 'version' | 'temporizador' | 'notasEjercicio'> & { version: 5 }
 /** Datos con el formato v6 (lesiones sin grado ni experiencia previa). */
-export type DatosV6 = Omit<DatosApp, 'version'> & { version: 6 }
+export type DatosV6 = Omit<DatosApp, 'version' | 'notasEjercicio'> & { version: 6 }
+/** Datos con el formato v7 (registros sin series ni notas por ejercicio). */
+export type DatosV7 = Omit<DatosApp, 'version' | 'notasEjercicio'> & { version: 7 }
 
 export function migrarV1(d: Crudo): DatosV2 {
   const notas: string[] = []
@@ -206,6 +212,17 @@ export function limpiarTests(v: unknown, existe: (id: string) => boolean): Resul
 }
 
 const LUGARES: readonly LugarEntreno[] = ['gimnasio', 'casa', 'sin_equipo', 'exterior']
+/** Reglas v3 §4.3: series de un registro viejo (sin series): una por valor, el RPE viejo en la última. */
+export function seriesDesdeValores(r: Pick<EjercicioRegistrado, 'valores' | 'cargaKg' | 'rpe'>): SerieRegistrada[] {
+  return r.valores.map((v, i) => ({
+    tipo: 'trabajo' as const,
+    valor: v,
+    ...(r.cargaKg !== undefined ? { cargaKg: r.cargaKg } : {}),
+    hecha: true,
+    ...(i === r.valores.length - 1 && r.rpe !== undefined ? { rpe: r.rpe } : {}),
+  }))
+}
+
 const num = (v: unknown, min: number, max: number): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined
 const listaKg = (v: unknown): number[] => (Array.isArray(v) ? v.map((x) => num(x, 0.5, 300)).filter((x): x is number => x !== undefined) : [])
@@ -288,8 +305,72 @@ export function limpiarPersonalizacion(v: unknown, existe: (id: string) => boole
  * (una «actual» se comporta igual que antes y la app pide calificarla) y las «pasadas» quedan en G0.
  * El perfil queda sin experiencia (= `nuevo`, plan idéntico). No se pierde ningún dato.
  */
-export function migrarV6(d: DatosV6): DatosApp {
+export function migrarV6(d: DatosV6): DatosV7 {
   return { ...d, version: 7 }
+}
+
+/**
+ * v7 → v8 (reglas v3 §4.3): cada ejercicio registrado sin series pasa a una serie de trabajo hecha
+ * por valor, con la carga de siempre y el RPE viejo en la última serie. Se conservan `valores`,
+ * `cargaKg`, `rpe` y `dolor` tal cual, así la progresión da lo mismo que antes. Notas fijas vacías.
+ */
+export function migrarV7(d: DatosV7): DatosApp {
+  return { ...d, version: 8, registros: limpiarRegistros(d.registros), notasEjercicio: {} }
+}
+
+/** Limpia una serie de un respaldo (null si no sirve). */
+function limpiarSerie(v: unknown): SerieRegistrada | null {
+  const o = obj(v)
+  if (!o) return null
+  const valor = num(o.valor, 0, 100000)
+  if (valor === undefined) return null
+  const s: SerieRegistrada = { tipo: o.tipo === 'aproximacion' ? 'aproximacion' : 'trabajo', valor, hecha: o.hecha === true }
+  const carga = num(o.cargaKg, 0, 1000)
+  if (carga !== undefined) s.cargaKg = carga
+  const rpe = num(o.rpe, 1, 10)
+  if (rpe !== undefined) s.rpe = Math.round(rpe * 2) / 2
+  const dolor = num(o.dolor, 0, 10)
+  if (dolor !== undefined) s.dolor = Math.round(dolor)
+  if (typeof o.hechaEn === 'string') s.hechaEn = o.hechaEn
+  if (o.motivo === 'dolor') s.motivo = 'dolor'
+  return s
+}
+
+/**
+ * Registros de un respaldo o de una versión vieja (reglas v3 §4.3): los ejercicios sin series (o con
+ * series dañadas) las arman desde `valores`; las notas se recortan a 200 caracteres.
+ */
+export function limpiarRegistros(v: unknown): RegistroSesion[] {
+  const out: RegistroSesion[] = []
+  for (const x of Array.isArray(v) ? v : []) {
+    const r = obj(x)
+    if (!r || !Array.isArray(r.ejercicios)) continue
+    const ejercicios: EjercicioRegistrado[] = []
+    for (const y of r.ejercicios) {
+      const e = obj(y)
+      if (!e || typeof e.ejercicioId !== 'string') continue
+      const base = { ...(e as unknown as EjercicioRegistrado), valores: Array.isArray(e.valores) ? (e.valores as unknown[]).filter((n): n is number => typeof n === 'number') : [] }
+      const series = Array.isArray(e.series) ? e.series.map(limpiarSerie) : null
+      const ej: EjercicioRegistrado =
+        series && series.every((s): s is SerieRegistrada => s !== null)
+          ? { ...base, series }
+          : { ...base, series: seriesDesdeValores(base) }
+      if (typeof e.nota === 'string' && e.nota.trim()) ej.nota = e.nota.slice(0, MAX_NOTA)
+      else delete ej.nota
+      ejercicios.push(ej)
+    }
+    const reg = { ...(r as unknown as RegistroSesion), ejercicios }
+    if (r.enCurso !== true) delete reg.enCurso
+    out.push(reg)
+  }
+  return out
+}
+
+/** Notas fijas por ejercicio de un respaldo (solo textos, hasta 200 caracteres). */
+export function limpiarNotasEjercicio(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, t] of Object.entries(obj(v) ?? {})) if (typeof t === 'string' && t.trim()) out[k] = t.slice(0, MAX_NOTA)
+  return out
 }
 
 const TIPOS_VALIDOS: readonly TipoLesion[] = TIPOS_LESION

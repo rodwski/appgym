@@ -1,4 +1,5 @@
 import { aplicarCargasTest, ultimoAplicado } from './testCondicion'
+import { completadaDe, conDerivados, falloDuro, mejorE1rmDe, seriesDe, seriesHechas } from './series'
 import {
   NOMBRE_ZONA,
   type AjustesPlan,
@@ -13,6 +14,8 @@ import {
   type Lesion,
   type PlanSemanal,
   type RegistroSesion,
+  type SerieRegistrada,
+  type SesionPlan,
   type TipoSemana,
   type Zona,
 } from '../domain/types'
@@ -43,6 +46,12 @@ export interface EstadoProgresion {
   resultado: Resultado
   /** Reglas v3 §1.7. */
   semanasAmarillo?: number
+  /** Reglas v3 §3.6. */
+  semanasSinMejora?: number
+  reinicios?: number
+  cambiarEnProximoMeso?: boolean
+  /** Llegó a 3 semanas sin mejorar esta semana (para la descarga anticipada). */
+  estancado?: boolean
 }
 
 /** Reglas v2 §9: números de cada ritmo de progresión (normal = v1). */
@@ -123,6 +132,31 @@ export interface OpcionesProgresion {
   info?: InfoCarga | null
   /** Reglas v3 §2.7: semana de calibración, un fallo baja 10 % enseguida. */
   calibracion?: boolean
+  /** Reglas v3 §3.4: sin incremento doble (edad ≥ 50). */
+  sinDoble?: boolean
+}
+
+const fmtN = (n: number) => String(n).replace('.', ',')
+
+const UNIDAD_NOTA: Record<EjercicioPlan['unidad'], string> = {
+  reps: 'repeticiones',
+  reps_lado: 'repeticiones por lado',
+  segundos: 'segundos',
+  segundos_lado: 'segundos por lado',
+  metros: 'metros',
+  intervalos: 'segundos',
+  circuito: 'segundos',
+}
+
+/** Por qué no se completó (para la nota, reglas v3 §3.4). */
+function motivoFallo(ep: EjercicioPlan, series: SerieRegistrada[], hechas: number[], completas: boolean, rpe: number): string {
+  if (series[0] && series[0].valor < ep.rangoMin) return `la primera serie quedó en ${series[0].valor} (mínimo ${ep.rangoMin})`
+  if (series.some((x) => x.rpe === 10)) return 'llegaste al fallo (RPE 10)'
+  const bajas = hechas.filter((v) => v < ep.rangoMin).length
+  if (bajas >= 2) return `${bajas} series quedaron por debajo de ${ep.rangoMin}`
+  if (!completas) return `hiciste ${hechas.length} de ${ep.series} series`
+  if (bajas) return `una serie quedó por debajo de ${ep.rangoMin}`
+  return `el esfuerzo fue alto (RPE ${fmtN(rpe)}, objetivo ${fmtN(ep.rpeMax)})`
 }
 
 /** Aplica §8.2–§8.4 a un ejercicio a partir de lo registrado. */
@@ -151,6 +185,8 @@ export function progresar(
   const S = ep.series
   const hechas = reg.valores.slice(0, S)
   const completas = reg.valores.length >= S
+  // Reglas v3 §3.3: series de trabajo hechas (las de un registro viejo se arman con §4.3).
+  const seriesTrabajo = seriesHechas(seriesDe(reg)).slice(0, Math.max(S, 1))
 
   // Reglas v2 §9: ritmo de progresión. Con precaución y ritmo distinto de normal se usa conservador.
   const ritmo: Ritmo = op.conPrecaucion && (op.ritmo ?? 'normal') !== 'normal' ? 'conservador' : (op.ritmo ?? 'normal')
@@ -206,9 +242,10 @@ export function progresar(
     // Por encima del rango (salto de carga grande o tope del equipo) la meta es el objetivo de la semana.
     const meta = Math.max(rMax, ep.objetivo)
     const topeReps = Math.min(rMax + 4, Math.floor(rMax * 1.5))
-    if (completas && hechas.every((v) => v >= meta) && rpe <= robj) {
+    const cumpleTodo = completas && hechas.every((v) => v >= meta) && rpe <= robj
+    if (cumpleTodo) {
       const ok = { ...base, semanasFallo: 0, semanasSinProgreso: 0, semanasListo: 0, resultado: 'sube' as const }
-      if (op.sinSubirCarga) return { ...ok, resultado: 'mantiene', nota: 'Semana previa a la carrera: mantén la carga.' }
+      if (op.sinSubirCarga) return { ...ok, resultado: 'mantiene', nota: 'Semana previa a la carrera: mantienes la carga.' }
       const carga = base.cargaKg
       if (!carga) return { ...ok, objetivo: rMin, nota: 'Llegaste al tope del rango: sube un poco la carga y anótala.' }
       // Reglas v2 §1.4: progresión en el tope del equipo (repeticiones → tempo → variante más difícil).
@@ -222,6 +259,18 @@ export function progresar(
       let pct = inferior ? R.pctInferior : R.pctResto
       if (R.salto && rpe <= robj - 1.5) pct = inferior ? R.salto.inferior : R.salto.resto
       if (op.conPrecaucion && ritmo === 'normal') pct /= 2
+      const motivo = `completaste las ${S} series con ${meta} o más a RPE ${fmtN(rpe)} o menos`
+      // Reglas v3 §3.4: con ritmo normal y todas las series a RPE ≤ objetivo − 2, incremento doble (tope +10 %).
+      const doble =
+        ritmo === 'normal' && !op.conPrecaucion && !op.sinDoble &&
+        seriesTrabajo.length >= S && seriesTrabajo.every((x) => x.rpe !== undefined && x.rpe <= robj - 2)
+      if (doble) {
+        const nuevaDoble = redondearArribaKit(carga * (1 + Math.min(pct * 2, 10) / 100), info, inc)
+        const t = topeCarga(nuevaDoble, info, inc)
+        if (!t.enTope && t.cargaKg <= carga * 1.1 + 1e-9 && t.cargaKg > carga) {
+          return { ...ok, tope: undefined, tempo: undefined, objetivo: rMin, cargaKg: kg(t.cargaKg), nota: `Subes a ${fmtN(kg(t.cargaKg))} kg (+${fmtN(kg(t.cargaKg - carga))} kg, doble salto) porque todas las series te costaron RPE ${fmtN(robj - 2)} o menos. Vuelve a ${rMin} repeticiones.` }
+        }
+      }
       const nueva = redondearArribaKit(carga * (1 + pct / 100), info, inc)
       const t = topeCarga(nueva, info, inc)
       if (t.enTope || (info && t.cargaKg <= carga && carga >= info.max - 1e-9)) {
@@ -229,41 +278,56 @@ export function progresar(
       }
       if (nueva > carga * R.topeRedondeo && ep.objetivo < topeReps) {
         const objetivo = Math.max(ep.objetivo, rMax) + 1
-        return { ...ok, objetivo, nota: 'Con este peso el salto de carga es grande: suma 1 repetición.' }
+        return { ...ok, objetivo, nota: `Con este peso el salto de carga es grande: sumas 1 repetición (${objetivo}) porque ${motivo}.` }
       }
-      return { ...ok, tope: undefined, tempo: undefined, objetivo: rMin, cargaKg: kg(t.cargaKg), nota: `Sube a ${kg(t.cargaKg)} kg y vuelve a ${rMin} repeticiones.` }
+      return { ...ok, tope: undefined, tempo: undefined, objetivo: rMin, cargaKg: kg(t.cargaKg), nota: `Subes a ${fmtN(kg(t.cargaKg))} kg (+${fmtN(kg(t.cargaKg - carga))} kg) porque ${motivo}. Vuelve a ${rMin} repeticiones.` }
     }
-    if (completas && hechas.every((v) => v >= rMin) && rpe <= robj + 0.5) {
+    // Reglas v3 §3.4 subeReps: si hiciste más que el objetivo, el nuevo objetivo salta al menor valor hecho.
+    if (completas && hechas.every((v) => v >= ep.objetivo) && rpe <= robj + 0.5) {
       if (ep.objetivo >= rMax) return { ...base, semanasFallo: 0, semanasSinProgreso: 0, semanasListo: 0, resultado: 'mantiene' }
-      const objetivo = Math.min(rMax, ep.objetivo + 1)
+      const objetivo = Math.min(rMax, Math.max(ep.objetivo + 1, Math.min(...hechas)))
       return {
         ...base,
         objetivo,
         semanasFallo: 0,
         semanasSinProgreso: 0,
-        resultado: objetivo > ep.objetivo ? 'sube' : 'mantiene',
-        nota: objetivo > ep.objetivo ? `Misma carga, ${objetivo} repeticiones por serie.` : undefined,
+        resultado: 'sube',
+        nota: `Misma carga, ${objetivo} repeticiones por serie: la semana pasada hiciste ${hechas.join(', ')}.`,
       }
     }
-    if (fallo) {
+    // Reglas v3 §3.4 falloDuro: −5 % la próxima vez; con 2 semanas seguidas de fallo, −10 %.
+    const duro = falloDuro(ep, seriesTrabajo)
+    if (!duro && completas && hechas.every((v) => v >= rMin) && rpe <= robj + 1) {
+      return { ...base, semanasFallo: 0, semanasSinProgreso: 0, semanasListo: 0, resultado: 'mantiene', nota: base.cargaKg ? `Mantienes ${fmtN(base.cargaKg)} kg porque ${hechas.some((v) => v < ep.objetivo) ? `no llegaste a ${ep.objetivo} en todas las series` : `el esfuerzo fue alto (RPE ${fmtN(rpe)}, objetivo ${fmtN(robj)})`}.` : undefined }
+    }
+    if (duro || fallo) {
       const semanasFallo = base.semanasFallo + 1
       const r: EstadoProgresion = {
         ...base,
         semanasFallo,
         semanasSinProgreso: base.semanasSinProgreso + 1,
         resultado: 'no_progresa',
+        semanasListo: 0,
       }
-      r.semanasListo = 0
+      const porque = motivoFallo(ep, seriesTrabajo, hechas, completas, rpe)
+      const bajar = (pct: number) => kg(Math.max(0, redondearAbajoKit(base.cargaKg! * (1 - pct / 100), info, inc)))
       if (op.calibracion && base.cargaKg) {
-        r.cargaKg = kg(Math.max(0, redondearAbajoKit(base.cargaKg * 0.9, info, inc)))
+        r.cargaKg = bajar(10)
         r.semanasFallo = 0
-        r.nota = `Parece que empezamos alto: baja a ${r.cargaKg} kg.`
+        r.nota = `Parece que empezamos alto: bajas a ${fmtN(r.cargaKg)} kg (−10 %) porque ${porque}.`
       } else if (semanasFallo >= 2 && base.cargaKg) {
-        r.cargaKg = kg(Math.max(0, redondearAbajoKit(base.cargaKg * 0.9, info, inc)))
+        r.cargaKg = bajar(10)
         r.semanasFallo = 0
         r.tope = undefined
         r.tempo = undefined
-        r.nota = `Dos semanas sin completar: baja a ${r.cargaKg} kg.`
+        r.nota = `Bajas a ${fmtN(r.cargaKg)} kg (−10 %) porque es la segunda semana seguida sin completar (${porque}).`
+      } else if (duro && base.cargaKg) {
+        r.cargaKg = bajar(5)
+        r.nota = `Bajas a ${fmtN(r.cargaKg)} kg (−5 %) porque ${porque}.`
+      } else if (base.cargaKg) {
+        r.nota = `Mantienes ${fmtN(base.cargaKg)} kg porque ${porque}. Si se repite, bajamos 10 %.`
+      } else {
+        r.nota = `Repites ${ep.objetivo} repeticiones por serie porque ${porque}.`
       }
       return r
     }
@@ -280,7 +344,8 @@ export function progresar(
     if (semanas < nc.cadaSemanas) return { ...base, semanasListo: semanas, semanasSinProgreso: 0, resultado: 'mantiene' }
     const paso = ep.unidad === 'reps' || ep.unidad === 'reps_lado' ? nc.reps : ep.unidad === 'metros' ? nc.metros : nc.segundos
     const tope = Math.floor(rMax * 1.5)
-    const objetivo = Math.min(tope, ep.objetivo + paso)
+    // Reglas v3 §3.5: subeReps permite saltar al menor valor hecho (tope 1,5 × rMax).
+    const objetivo = Math.min(tope, Math.max(ep.objetivo + paso, Math.min(...hechas)))
     const listo = objetivo >= tope && !!e.progresaA
     return {
       ...base,
@@ -289,11 +354,24 @@ export function progresar(
       semanasSinProgreso: 0,
       listoParaProgresar: listo || base.listoParaProgresar,
       resultado: objetivo > ep.objetivo ? 'sube' : 'mantiene',
-      nota: listo ? 'Al empezar el próximo bloque pasa a la versión más difícil.' : undefined,
+      nota: listo
+        ? 'Al empezar el próximo bloque pasa a la versión más difícil.'
+        : objetivo > ep.objetivo
+          ? `Subes a ${objetivo} ${UNIDAD_NOTA[ep.unidad]} en cada serie porque completaste todas las series con ${ep.objetivo} o más a RPE ${fmtN(robj)} o menos.`
+          : undefined,
     }
   }
   const fallo = hechas.some((v) => v < rMin) || !completas
-  return { ...base, semanasSinProgreso: fallo ? base.semanasSinProgreso + 1 : 0, resultado: fallo ? 'no_progresa' : 'mantiene' }
+  return {
+    ...base,
+    semanasSinProgreso: fallo ? base.semanasSinProgreso + 1 : 0,
+    resultado: fallo ? 'no_progresa' : 'mantiene',
+    nota: fallo
+      ? `Repites ${ep.objetivo} ${UNIDAD_NOTA[ep.unidad]} en cada serie porque ${!completas ? `hiciste ${hechas.length} de ${S} series` : `una serie quedó por debajo de ${rMin}`}.`
+      : !hechas.every((v) => v >= ep.objetivo)
+        ? `Repites ${ep.objetivo} ${UNIDAD_NOTA[ep.unidad]} en cada serie porque no llegaste en todas las series.`
+        : `Repites ${ep.objetivo} ${UNIDAD_NOTA[ep.unidad]} en cada serie porque el esfuerzo fue alto (RPE ${fmtN(rpe)}, objetivo ${fmtN(robj)}).`,
+  }
 }
 
 /**
@@ -364,7 +442,9 @@ export function motivosDescargaAnticipada(plan: PlanSemanal, registros: Registro
   let max = 0
   for (const r of ordenados) {
     const s = plan.sesiones.find((x) => x.id === r.sesionId)
-    const conRpe = r.ejercicios.filter((e) => e.rpe !== undefined)
+    // Reglas v3 §3.7: RPE medio de los principales y accesorios con RPE.
+    const bloque = (e: EjercicioRegistrado) => s?.ejercicios.find((x) => x.ejercicioId === e.ejercicioId && x.espacio === e.espacio)?.bloque
+    const conRpe = r.ejercicios.filter((e) => e.rpe !== undefined && (bloque(e) === 'principal' || bloque(e) === 'accesorio'))
     if (!s || conRpe.length === 0) continue
     const media = conRpe.reduce((t, e) => t + e.rpe!, 0) / conRpe.length
     const objetivos = conRpe.map((e) => s.ejercicios.find((x) => x.ejercicioId === e.ejercicioId)?.rpeMax ?? 7)
@@ -459,6 +539,7 @@ export function siguienteSemana(
         ritmo: g1 ? 'conservador' : ritmo,
         info: ep.cargable ? infoCarga(e, kit) : null,
         calibracion: (ep.calibracion ?? 0) > 0,
+        sinDoble: (perfil.edad ?? 0) >= 50,
       }
       const regEj = prev.tipo === 'descarga' ? undefined : r
       let est = progresar(ep, regEj, e, op)
@@ -473,6 +554,7 @@ export function siguienteSemana(
           est = { ...est, cargaKg: kg(redondearAbajoKit(est.cargaKg * 0.8, op.info ?? null, op.info && !op.info.lista ? op.info.paso : incrementoCarga(e))), semanasAmarillo: 0, nota: 'Dolor amarillo dos veces seguidas: bajamos 20 % la carga.' }
         }
       }
+      est = estancamiento(datos, prev, s, ep, e, regEj, est, op)
       estados.set(ep, est)
     }
   }
@@ -498,6 +580,11 @@ export function siguienteSemana(
     const anticipada = motivosDescargaAnticipada(prev, regs)
     if (principales.length && estancados.length / principales.length >= 0.5) {
       anticipada.push('La mitad de los ejercicios principales no progresó dos semanas seguidas.')
+    }
+    // Reglas v3 §3.6: la mitad o más de los principales estancados a la vez.
+    const sinMejora = principales.filter((e) => estados.get(e)?.estancado)
+    if (principales.length && sinMejora.length / principales.length >= 0.5) {
+      anticipada.push('La mitad de los ejercicios principales lleva 3 semanas sin mejorar.')
     }
     if (semanasCargaPrevias >= semanasCarga(perfil.nivel, ajustes.descarga, perfil.edad, ritmo)) {
       tipo = 'descarga'
@@ -548,6 +635,16 @@ export function siguienteSemana(
     for (const s of ultimaCarga.sesiones)
       for (const ep of s.ejercicios)
         if (ep.bloque === 'principal' || ep.bloque === 'accesorio') evitar.set(claveEspacio(s.dia, s.plantilla, ep.espacio), ep.ejercicioId)
+  }
+  // Reglas v3 §3.6: estancado después del reinicio → otro ejercicio en ese espacio en el nuevo bloque.
+  const cambiados: string[] = []
+  if (nuevoMeso && ultimaCarga) {
+    for (const s of ultimaCarga.sesiones)
+      for (const ep of s.ejercicios)
+        if (ep.cambiarEnProximoMeso && !espacioFijado(datos, s, ep)) {
+          evitar.set(claveEspacio(s.dia, s.plantilla, ep.espacio), ep.ejercicioId)
+          cambiados.push(ep.ejercicioId)
+        }
   }
 
   const plan = generarPlan(datos, {
@@ -605,6 +702,7 @@ export function siguienteSemana(
           semanasRpeBajo: ant.ep.semanasRpeBajo,
           listoParaProgresar: ant.ep.listoParaProgresar,
         })
+        copiarEstancamiento(ep, ant.ep)
         continue
       }
       if (plan.tipo === 'descarga') {
@@ -615,6 +713,7 @@ export function siguienteSemana(
           ep.cargaKg = kg(redondearAbajoKit(ant.ep.cargaKg * 0.9, info, inc))
         }
         ep.listoParaProgresar = ant.ep.listoParaProgresar
+        copiarEstancamiento(ep, ant.ep)
         ep.nota = ep.cargaKg ? `Descarga: ${ep.cargaKg} kg, sin llegar al fallo.` : 'Descarga: movimiento cómodo, sin llegar al fallo.'
         continue
       }
@@ -633,6 +732,7 @@ export function siguienteSemana(
       if (est.tope) ep.tope = est.tope
       if (est.tempo) ep.tempo = est.tempo
       if (est.semanasAmarillo) ep.semanasAmarillo = est.semanasAmarillo
+      copiarEstancamiento(ep, est)
       if ((ant.ep.calibracion ?? 0) > 1) ep.calibracion = ant.ep.calibracion! - 1
       else delete ep.calibracion
       // Reglas v3 §1.4: primera semana con límites de G1 → 80 % de la carga que traía.
@@ -681,8 +781,104 @@ export function siguienteSemana(
       `Sacamos esta semana ${[...excluidos].map((id) => ejercicio(id).nombre).join(', ')} porque registraste dolor.`,
     )
   }
+  for (const id of new Set(cambiados)) {
+    if (!plan.sesiones.some((s) => s.ejercicios.some((x) => x.ejercicioId === id)))
+      plan.avisos.push(`Cambiamos ${ejercicio(id).nombre} por otro ejercicio: llevaba semanas sin mejorar.`)
+  }
   plan.avisos.unshift(...motivos)
   return { plan, adherencia: adh, motivos, lesiones: lesionesCerradas }
+}
+
+function copiarEstancamiento(ep: EjercicioPlan, de: Pick<EjercicioPlan, 'semanasSinMejora' | 'reinicios' | 'cambiarEnProximoMeso'>) {
+  if (de.semanasSinMejora) ep.semanasSinMejora = de.semanasSinMejora
+  if (de.reinicios) ep.reinicios = de.reinicios
+  if (de.cambiarEnProximoMeso) ep.cambiarEnProximoMeso = true
+}
+
+function espacioFijado(datos: DatosApp, s: SesionPlan, ep: EjercicioPlan): boolean {
+  const c = cambiosDeSesion(datos.personalizacion, claveSesion(s))
+  return [...c.fijados, ...c.agregados].some((x) => x.espacio === ep.espacio && x.ejercicioId === ep.ejercicioId)
+}
+
+/** Mejor e1RM de un ejercicio en unos registros (reglas v3 §3.3). */
+function mejorEn(regs: RegistroSesion[], id: string, robj: number): number | undefined {
+  let mejor: number | undefined
+  for (const r of regs)
+    for (const e of r.ejercicios) {
+      if (e.ejercicioId !== id) continue
+      const x = mejorE1rmDe(e, robj)
+      if (x !== undefined && (mejor === undefined || x > mejor)) mejor = x
+    }
+  return mejor
+}
+
+/**
+ * Reglas v3 §3.6: estancamiento. Solo cuentan las semanas de carga registradas. Un cargable suma una
+ * semana si su mejor e1RM no supera el del mesociclo y no subió; con 3, la primera vez se reinicia
+ * (−10 %, objetivo rMin) y la segunda se marca para cambiarlo en el próximo bloque. Un no cargable
+ * que no sube el objetivo en 4 semanas recibe la nota de probar la variante más difícil.
+ */
+function estancamiento(
+  datos: DatosApp,
+  prev: PlanSemanal,
+  s: SesionPlan,
+  ep: EjercicioPlan,
+  e: Ejercicio,
+  reg: EjercicioRegistrado | undefined,
+  est: EstadoProgresion,
+  op: OpcionesProgresion,
+): EstadoProgresion {
+  const out: EstadoProgresion = {
+    ...est,
+    semanasSinMejora: ep.semanasSinMejora,
+    reinicios: ep.reinicios,
+    cambiarEnProximoMeso: ep.cambiarEnProximoMeso,
+  }
+  if (prev.tipo !== 'carga' || !reg || reg.valores.length === 0 || ep.readaptacion || ep.calidad) return out
+  if (ep.unidad === 'intervalos' || ep.unidad === 'circuito') return out
+  const n = ep.semanasSinMejora ?? 0
+  if (!ep.cargable) {
+    const sinSubir = est.objetivo <= ep.objetivo ? n + 1 : 0
+    out.semanasSinMejora = sinSubir
+    if (sinSubir >= 4) {
+      out.nota = 'Llevas 4 semanas sin subir: prueba la variante más difícil.'
+      if (e.progresaA) out.listoParaProgresar = true
+    }
+    return out
+  }
+  if (!reg.cargaKg) return out
+  const regsPrev = registrosDePlan(datos, prev)
+  const semana = mejorEn(regsPrev, ep.ejercicioId, ep.rpeMax)
+  if (semana === undefined) return out
+  const planesMeso = new Set(datos.planes.filter((p) => p.mesocicloId === prev.mesocicloId && p.id !== prev.id).map((p) => p.id))
+  const meso = mejorEn(datos.registros.filter((r) => planesMeso.has(r.planId)), ep.ejercicioId, ep.rpeMax)
+  const subioCarga = est.resultado === 'sube' && (est.cargaKg ?? 0) > (reg.cargaKg ?? ep.cargaKg ?? 0)
+  let sin = n
+  if (subioCarga || meso === undefined || semana > meso) sin = 0
+  else if (est.resultado !== 'sube') sin = n + 1
+  out.semanasSinMejora = sin
+  if (sin < 3) return out
+  out.estancado = true
+  if (!(ep.reinicios ?? 0)) {
+    const info = op.info ?? null
+    const inc = info && !info.lista ? info.paso : incrementoCarga(e)
+    const base = est.cargaKg ?? reg.cargaKg
+    return {
+      ...out,
+      cargaKg: kg(Math.max(0, redondearAbajoKit(base * 0.9, info, inc))),
+      objetivo: ep.rangoMin,
+      semanasSinMejora: 0,
+      reinicios: 1,
+      tope: undefined,
+      tempo: undefined,
+      nota: 'Llevas 3 semanas sin mejorar: bajamos 10 % para volver a subir con mejor técnica.',
+    }
+  }
+  out.cambiarEnProximoMeso = true
+  out.nota = espacioFijado(datos, s, ep)
+    ? `${est.nota ? `${est.nota} ` : ''}Sigues sin mejorar después del reinicio. Como lo fijaste, lo mantenemos: considera cambiarlo.`
+    : `${est.nota ? `${est.nota} ` : ''}Sigues sin mejorar después del reinicio: en el próximo bloque lo cambiamos por otro ejercicio.`
+  return out
 }
 
 /** Último registro de un ejercicio en el historial. */
@@ -719,7 +915,11 @@ export function guardarRegistro(datos: DatosApp, reg: RegistroSesion): DatosApp 
   const registros = datos.registros.filter((r) => !(r.planId === reg.planId && r.sesionId === reg.sesionId))
   const lesiones = [...datos.salud.lesiones]
   const rojas = new Set<Zona>()
-  const ejercicios = reg.ejercicios.map((e) => {
+  const { enCurso: _enCurso, ...terminado } = reg
+  void _enCurso
+  reg = terminado
+  // Reglas v3 §3.3: los campos viejos se derivan de las series.
+  const ejercicios = reg.ejercicios.map(conDerivados).map((e) => {
     const zona = e.dolorZona ?? (e.dolorValor !== undefined ? undefined : e.dolor ?? undefined)
     if (!zona) return { ...e, dolor: null }
     const idx = lesiones.findIndex((l) => l.zona === zona && l.estado === 'actual')
@@ -744,6 +944,30 @@ export function guardarRegistro(datos: DatosApp, reg: RegistroSesion): DatosApp 
   const nuevo = { ...reg, ejercicios }
   registros.push(nuevo)
   return { ...datos, registros, salud: { ...datos.salud, lesiones } }
+}
+
+/**
+ * Reglas v3 §3.2: guarda la sesión en curso (serie por serie) sin aplicar todavía el dolor ni cerrarla.
+ * Los campos derivados quedan al día para que «la última vez» y el historial ya la muestren.
+ */
+export function guardarBorrador(datos: DatosApp, reg: RegistroSesion): DatosApp {
+  const registros = datos.registros.filter((r) => !(r.planId === reg.planId && r.sesionId === reg.sesionId))
+  registros.push({ ...reg, ejercicios: reg.ejercicios.map(conDerivados), enCurso: true })
+  return { ...datos, registros }
+}
+
+/** Reglas v3 §3.2: termina la sesión. Las series sin marcar cuentan como no hechas y `completada` se calcula. */
+export function terminarSesion(datos: DatosApp, plan: PlanSemanal, reg: RegistroSesion): DatosApp {
+  const s = plan.sesiones.find((x) => x.id === reg.sesionId)
+  const ejercicios = reg.ejercicios.map(conDerivados)
+  return guardarRegistro(datos, { ...reg, ejercicios, completada: s ? completadaDe(s.ejercicios, ejercicios) : reg.completada })
+}
+
+/** Termina las sesiones que quedaron en curso en un plan (al cerrar la semana). */
+export function terminarPendientes(datos: DatosApp, plan: PlanSemanal): DatosApp {
+  let d = datos
+  for (const r of datos.registros) if (r.planId === plan.id && r.enCurso) d = terminarSesion(d, plan, r)
+  return d
 }
 
 /** La zona pasa a lesión actual (o se crea sin calificar, `porDolorRegistrado`). */

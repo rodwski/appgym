@@ -29,5 +29,6 @@ export function datosEjemplo(): DatosApp {
     ajustes: ajustesPorDefecto(),
     tests: [],
     temporizador: temporizadorPorDefecto(),
+    notasEjercicio: {},
   }
 }

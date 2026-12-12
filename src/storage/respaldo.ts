@@ -12,6 +12,9 @@ import {
   migrarV4,
   migrarV5,
   migrarV6,
+  migrarV7,
+  limpiarRegistros,
+  limpiarNotasEjercicio,
 } from '../domain/migracion'
 import { PIEZAS } from '../motor/equipo'
 import { existeEjercicio } from '../motor/biblioteca'
@@ -99,7 +102,7 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     throw new ErrorRespaldo('Faltan los planes o registros en el respaldo.')
   }
   // Migraciones versionadas: cada paso lleva a la versión siguiente sin perder datos.
-  if (d.version < 2) return migrarV6(migrarV5(migrarV4(migrarV3(migrarV2(migrarV1(d))))))
+  if (d.version < 2) return migrarV7(migrarV6(migrarV5(migrarV4(migrarV3(migrarV2(migrarV1(d)))))))
   if (d.videos !== undefined && !esObjeto(d.videos)) {
     throw new ErrorRespaldo('Los enlaces de vídeo del respaldo no son válidos.')
   }
@@ -120,7 +123,8 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     foco: (d.foco ?? null) as DatosApp['foco'],
     disponibilidad: (d.disponibilidad ?? null) as DatosApp['disponibilidad'],
     planes: d.planes as DatosApp['planes'],
-    registros: d.registros as DatosApp['registros'],
+    // v8: registro por serie. Los registros de v2–v7 pasan a series sin perder datos (reglas v3 §4.3).
+    registros: limpiarRegistros(d.registros),
     videos: (d.videos ?? {}) as DatosApp['videos'],
     // v2 no tenía cambios a mano: entran vacíos (mismo plan que antes).
     personalizacion: limpiarPersonalizacion(d.personalizacion, existeEjercicio),
@@ -131,5 +135,7 @@ export function validarDatos(d: Record<string, unknown>): DatosApp {
     tests: d.version >= 5 ? limpiarTests(d.tests, existeEjercicio) : [],
     // v5 y anteriores no tenían ajustes del aviso: los de antes (vibra y suena, sin aviso previo).
     temporizador: d.version >= 6 ? limpiarTemporizador(d.temporizador) : limpiarTemporizador(undefined),
+    // v7 y anteriores no tenían notas fijas por ejercicio.
+    notasEjercicio: d.version >= 8 ? limpiarNotasEjercicio(d.notasEjercicio) : {},
   }
 }

@@ -17,9 +17,13 @@
  * v7: lesiones por grado (tipo, dolor 0–10, alarma, readaptación, semáforo del dolor) y experiencia
  * previa del piloto (reglas v3 §1, §2 y §4, APP-9). Las reglas v3 lo llaman «esquema v6»: acá es v7
  * porque APP-13 ya usó el 6. Todos los campos nuevos son opcionales: sin ellos el plan es igual al de v6.
+ *
+ * v8: registro por serie (peso, valor, RPE y dolor de cada serie, marcada al terminarla), notas por
+ * ejercicio y estancamiento (reglas v3 §3 y §4.3, APP-10). Los registros viejos pasan a series sin
+ * perder `valores`, `cargaKg`, `rpe` ni `dolor`.
  */
 
-export const SCHEMA_VERSION = 7 as const
+export const SCHEMA_VERSION = 8 as const
 
 export type Disciplina = 'enduro' | 'downhill' | 'ambas'
 export type Nivel = 'basico' | 'intermedio' | 'avanzado'
@@ -371,6 +375,12 @@ export interface EjercicioPlan {
   semanasAmarillo?: number
   /** Reglas v3 §2.7: semanas de calibración que quedan (un fallo baja 10 % enseguida). */
   calibracion?: number
+  /** Reglas v3 §3.6: semanas de carga seguidas sin mejor marca (cargables) o sin subir el objetivo (resto). */
+  semanasSinMejora?: number
+  /** Reglas v3 §3.6: reinicios por estancamiento en este mesociclo. */
+  reinicios?: number
+  /** Reglas v3 §3.6: estancado después del reinicio, se cambia al empezar el próximo mesociclo. */
+  cambiarEnProximoMeso?: boolean
 }
 
 /** Calentamiento o vuelta a la calma de una sesión (reglas v2 §7). No se registra ni progresa. */
@@ -418,9 +428,31 @@ export interface PlanSemanal {
 
 // ───────────────────────── Registro ─────────────────────────
 
+/** Una serie registrada (reglas v3 §3.1). */
+export interface SerieRegistrada {
+  /** La aproximación del calentamiento no cuenta para la progresión. */
+  tipo: 'trabajo' | 'aproximacion'
+  /** Repeticiones, segundos o metros según la unidad del ejercicio. */
+  valor: number
+  cargaKg?: number
+  /** 1–10 en pasos de 0,5; opcional. */
+  rpe?: number
+  /** 0–10; solo en ejercicios con semáforo del dolor (§1.7). */
+  dolor?: number
+  hecha: boolean
+  /** ISO completo: cuándo se marcó. */
+  hechaEn?: string
+  /** No hecha por dolor rojo. */
+  motivo?: 'dolor'
+}
+
 export interface EjercicioRegistrado {
   ejercicioId: string
   espacio: number
+  /** v8: fuente de verdad del registro. Los campos de abajo se derivan de acá (reglas v3 §3.3). */
+  series?: SerieRegistrada[]
+  /** v8: nota del día para este ejercicio (hasta 200 caracteres). El motor no la lee. */
+  nota?: string
   /** Reps, segundos o metros logrados en cada serie hecha. */
   valores: number[]
   cargaKg?: number
@@ -459,7 +491,12 @@ export interface RegistroSesion {
   notas?: string
   /** v7: respuestas del día siguiente a esta sesión. */
   controlDolor?: ControlDolor[]
+  /** v8: sesión empezada y todavía sin terminar (se registra serie por serie). */
+  enCurso?: boolean
 }
+
+/** Largo máximo de las notas por ejercicio (reglas v3 §3.1). */
+export const MAX_NOTA = 200
 
 // ───────────────────────── Cambios a mano (APP-5) ─────────────────────────
 
@@ -587,6 +624,8 @@ export interface DatosApp {
   tests: ResultadoTest[]
   /** Aviso del temporizador de descanso (v6). */
   temporizador: AjustesTemporizador
+  /** v8: nota fija de cada ejercicio, por id (por ejemplo, «asiento en 4»). */
+  notasEjercicio: Record<string, string>
 }
 
 export function datosVacios(): DatosApp {
@@ -606,5 +645,6 @@ export function datosVacios(): DatosApp {
     ajustes: ajustesPorDefecto(),
     tests: [],
     temporizador: temporizadorPorDefecto(),
+    notasEjercicio: {},
   }
 }

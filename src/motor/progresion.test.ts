@@ -55,10 +55,11 @@ describe('doble progresión, ejercicios cargables (§8.2)', () => {
     const r = progresar(ep({ objetivo: 6 }), reg([7, 7, 6], 8), goblet, opNormal)
     expect(r).toMatchObject({ resultado: 'sube', objetivo: 7, cargaKg: 20 })
   })
-  it('falla → mantiene; dos semanas seguidas → carga −10 %', () => {
-    const r1 = progresar(ep({}), reg([6, 5, 4], 9), goblet, opNormal)
+  it('falla (sin fallo duro) → mantiene; dos semanas seguidas → carga −10 %', () => {
+    const r1 = progresar(ep({}), reg([6, 6, 5], 9), goblet, opNormal)
     expect(r1).toMatchObject({ resultado: 'no_progresa', cargaKg: 20, semanasFallo: 1 })
-    const r2 = progresar(ep({ semanasFallo: 1 }), reg([6, 5, 4], 9), goblet, opNormal)
+    expect(r1.nota).toMatch(/Mantienes 20 kg porque una serie quedó por debajo de 6/)
+    const r2 = progresar(ep({ semanasFallo: 1 }), reg([6, 6, 5], 9), goblet, opNormal)
     expect(r2.cargaKg).toBe(18)
   })
   it('lesión pasada con precaución: incrementos a la mitad', () => {

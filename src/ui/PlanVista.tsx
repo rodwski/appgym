@@ -19,12 +19,13 @@ import {
   totalCambios,
 } from '../motor/edicion'
 import { entradaMotor, ErrorPlan, generarPlan, lesionesDe, regenerarPlan } from '../motor/generar'
-import { adherencia, guardarRegistro, registrosDePlan, siguienteSemana, textoDolor } from '../motor/progresion'
+import { adherencia, guardarBorrador, registrosDePlan, siguienteSemana, terminarPendientes, terminarSesion, textoDolor } from '../motor/progresion'
 import { alternativasElegibles } from '../motor/seleccion'
 import { textoParaIA } from '../motor/textoIA'
 import { AgregarEjercicio } from './AgregarEjercicio'
 import { prepararAviso } from './aviso'
-import { RegistroForm } from './RegistroForm'
+import { HistorialEjercicio } from './HistorialEjercicio'
+import { SesionEnCurso } from './SesionEnCurso'
 import { SeguimientoLesiones } from './SeguimientoLesiones'
 import { Temporizador } from './Temporizador'
 
@@ -121,7 +122,7 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
   const adh = adherencia(plan, regs)
 
   function guardar(r: RegistroSesion) {
-    const nuevos = guardarRegistro(datos, r)
+    const nuevos = terminarSesion(datos, plan!, r)
     onCambio(nuevos)
     setRegistrando(null)
     const guardado = nuevos.registros.at(-1)!
@@ -131,10 +132,15 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
 
   function siguiente() {
     const pct = Math.round(adh * 100)
-    if (!confirm(`Registraste el ${pct} % de las sesiones. ¿Cerrar la semana y generar la siguiente?`)) return
+    const enCurso = regs.filter((r) => r.enCurso).length
+    const extra = enCurso ? ` ${enCurso === 1 ? 'Hay 1 sesión en curso: se termina' : `Hay ${enCurso} sesiones en curso: se terminan`} con las series marcadas.` : ''
+    if (!confirm(`Registraste el ${pct} % de las sesiones.${extra} ¿Cerrar la semana y generar la siguiente?`)) return
     intentar(() => {
-      const { plan: nuevo, lesiones } = siguienteSemana(datos)
-      onCambio({ ...datos, salud: { ...datos.salud, lesiones }, planes: [...datos.planes.slice(0, -1), { ...plan!, cerrada: true }, nuevo] })
+      // Reglas v3 §3.2: las sesiones en curso se terminan (las series sin marcar cuentan como no hechas).
+      const base = terminarPendientes(datos, plan!)
+      const { plan: nuevo, lesiones } = siguienteSemana(base)
+      onCambio({ ...base, salud: { ...base.salud, lesiones }, planes: [...base.planes.slice(0, -1), { ...plan!, cerrada: true }, nuevo] })
+      setRegistrando(null)
       setMensaje({ tipo: 'ok', texto: `Semana ${nuevo.numeroSemana} generada.` })
       window.scrollTo({ top: 0 })
     })
@@ -255,6 +261,13 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
           onRegistrar={() => setRegistrando(s.id)}
           onCancelar={() => setRegistrando(null)}
           onGuardar={guardar}
+          onBorrador={(r) => onCambio(guardarBorrador(datos, r))}
+          onNotaFija={(id, texto) => {
+            const notas = { ...datos.notasEjercicio }
+            if (texto) notas[id] = texto
+            else delete notas[id]
+            onCambio({ ...datos, notasEjercicio: notas })
+          }}
           onCambiarEjercicio={(espacio, id) => intentar(() => onCambio(cambiarEnSemana(datos, s.id, espacio, id)))}
           onVideo={(id, url) => onCambio({ ...datos, videos: { ...datos.videos, [id]: url } })}
           onDescanso={descanso}
@@ -295,6 +308,8 @@ interface PropsSesion {
   onRegistrar: () => void
   onCancelar: () => void
   onGuardar: (r: RegistroSesion) => void
+  onBorrador: (r: RegistroSesion) => void
+  onNotaFija: (id: string, texto: string) => void
   onCambiarEjercicio: (espacio: number, id: string) => void
   onVideo: (id: string, url: string) => void
   onDescanso: (etiqueta: string, seg: number) => void
@@ -331,7 +346,17 @@ function Sesion(props: PropsSesion) {
         </p>
       ))}
       {registrando ? (
-        <RegistroForm plan={plan} sesion={sesion} existente={registro} onGuardar={onGuardar} onCancelar={onCancelar} />
+        <SesionEnCurso
+          datos={datos}
+          plan={plan}
+          sesion={sesion}
+          existente={registro}
+          onBorrador={props.onBorrador}
+          onTerminar={onGuardar}
+          onCerrar={onCancelar}
+          onDescanso={props.onDescanso}
+          onNotaFija={props.onNotaFija}
+        />
       ) : (
         <>
           {sesion.calentamiento && <Extra titulo="Calentamiento" bloque={sesion.calentamiento} sesion={sesion} />}
@@ -377,8 +402,8 @@ function Sesion(props: PropsSesion) {
             </div>
           )}
           <div className="acciones">
-            <button type="button" className={registro ? '' : 'primario'} onClick={onRegistrar}>
-              {registro ? `✓ Registrada (${COMPLETADA[registro.completada]}) · Editar` : 'Registrar sesión'}
+            <button type="button" className={registro && !registro.enCurso ? '' : 'primario'} onClick={onRegistrar}>
+              {!registro ? '▶ Empezar sesión' : registro.enCurso ? '▶ Continuar sesión (en curso)' : `✓ Registrada (${COMPLETADA[registro.completada]}) · Editar`}
             </button>
             <button type="button" aria-pressed={editando} onClick={() => setEditando(!editando)}>
               {editando ? 'Listo' : 'Editar sesión'}
@@ -430,6 +455,7 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
   const agregado = esAgregado(datos, sesion, ep.espacio)
   const seg = segundosDescanso(ep.descanso)
   const video = datos.videos[e.id] ?? e.video
+  const [historial, setHistorial] = useState(false)
   let alternativas: ReturnType<typeof alternativasElegibles> = []
   const readapt = !!ep.readaptacion
   if (!readapt) try {
@@ -497,7 +523,11 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
             <button type="button" onClick={guardarVideo}>
               {video ? 'Cambiar vídeo' : 'Guardar enlace de vídeo'}
             </button>
+            <button type="button" onClick={() => setHistorial(true)}>
+              Historial
+            </button>
           </div>
+          {datos.notasEjercicio[e.id] && <p className="nota-fija">📝 {datos.notasEjercicio[e.id]}</p>}
           {alternativas.length > 0 && (
             <div className="alternativas">
               <p className="tenue">Alternativas aptas para ti:</p>
@@ -527,6 +557,7 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
           )}
         </div>
       </details>
+      {historial && <HistorialEjercicio datos={datos} ejercicioId={e.id} unidad={ep.unidad} onCerrar={() => setHistorial(false)} />}
       {(seg || editando) && (
         <div className="barra-ejercicio">
           {seg && (

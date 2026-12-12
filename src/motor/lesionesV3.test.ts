@@ -428,7 +428,10 @@ describe('reglas v3 §2: piloto que ya entrena', () => {
     const reg = { ejercicioId: ep.ejercicioId, espacio: 0, valores: [5, 5, 4], cargaKg: 30, rpe: 9 }
     const e = ejercicio(ep.ejercicioId)
     expect(progresar(ep, reg, e, { conPrecaucion: false, sinSubirCarga: false, calibracion: true }).cargaKg).toBeLessThan(30)
-    expect(progresar(ep, reg, e, { conPrecaucion: false, sinSubirCarga: false }).cargaKg).toBe(30)
+    // Sin calibración, [5, 5, 4] es un fallo duro (reglas v3 §3.4): −5 %, no −10 % enseguida.
+    const sin = progresar(ep, reg, e, { conPrecaucion: false, sinSubirCarga: false })
+    expect(sin.cargaKg).toBeLessThan(30)
+    expect(sin.nota).toContain('−5 %')
   })
 })
 
@@ -437,7 +440,7 @@ describe('migración v6 → v7 y respaldo', () => {
     const d = datosPrueba({ nivel: 'intermedio', lesiones: [{ zona: 'rodilla', estado: 'actual' }, { zona: 'hombro', estado: 'pasada' }] })
     const v6 = JSON.parse(JSON.stringify({ ...d, version: 6 }))
     const m = validarDatos(v6)
-    expect(m.version).toBe(7)
+    expect(m.version).toBe(8)
     expect(m.salud.lesiones).toEqual(d.salud.lesiones)
     expect(m.perfil!.experiencia).toBeUndefined()
     const a = generarPlan(d, { semanaInicio: HOY, ahora: new Date(0) })
@@ -449,7 +452,7 @@ describe('migración v6 → v7 y respaldo', () => {
     const d = datosPrueba({ nivel: 'intermedio' })
     const l = reevaluar(hombro({ dolorReposo: 0, dolorMovimiento: 2, planKinesiologo: false }), { reposo: 0, movimiento: 2, alarma: false }, HOY)
     const exp = { mesesContinuos: 6 as const, semanasSinEntrenar: 0 as const, cargas: { 'sentadilla-goblet': { cargaKg: 28, reps: 8, rpe: 8, fecha: HOY } }, declaradaEn: '2026-12-12T10:00:00.000Z' }
-    const full: DatosApp = { ...d, version: 7, perfil: { ...d.perfil!, experiencia: exp }, salud: { lesiones: [l] } }
+    const full: DatosApp = { ...d, version: 8, perfil: { ...d.perfil!, experiencia: exp }, salud: { lesiones: [l] } }
     const vuelta = validarDatos(JSON.parse(JSON.stringify(full)))
     expect(vuelta.salud.lesiones).toEqual([l])
     expect(vuelta.perfil!.experiencia).toEqual(exp)
