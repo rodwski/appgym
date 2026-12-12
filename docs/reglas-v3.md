@@ -528,7 +528,7 @@ Con un solo RPE en la última serie, `rpeEj` (el mayor) es igual al RPE viejo y 
 | `python3 ../../tools/simular.py` (cobertura v2) | idéntica a la de antes del cambio |
 | `python3 ../../tools/simular.py --v3` | todo ✔ (ejemplo §1.11 en 3 kits y cobertura de readaptación) |
 | `python3 tools/fixture_simular.py` | 4368 casos, **fixture idéntico byte a byte** al anterior: los ejercicios nuevos no cambian ningún plan actual |
-| `npm test` | 265/265 (248 de antes + 17 nuevas: la biblioteca trae las 3 fases por zona y el motor no pone readaptación en los espacios de las plantillas) |
+| `npm test` | 293/293 (276 de antes + 17 nuevas: la biblioteca trae las 3 fases por zona y el motor no pone readaptación en los espacios de las plantillas) |
 | `npm run typecheck`, `npm run lint`, `npm run build` | en verde |
 
 ---
