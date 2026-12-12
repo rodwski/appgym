@@ -20,12 +20,36 @@ function descargar(texto: string, nombre: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+/** Fecha del último respaldo exportado (solo para el recordatorio; se guarda aparte de los datos). */
+const CLAVE_ULTIMO = 'appgym:ultimoRespaldo'
+const DIAS_AVISO = 7
+
+function diasDesdeRespaldo(): number | null {
+  try {
+    const t = localStorage.getItem(CLAVE_ULTIMO)
+    return t ? Math.floor((Date.now() - Number(t)) / 86_400_000) : null
+  } catch {
+    return null
+  }
+}
+
+function anotarRespaldo() {
+  try {
+    localStorage.setItem(CLAVE_ULTIMO, String(Date.now()))
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 export function Respaldo({ datos, onReemplazar }: Props) {
   const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const [dias, setDias] = useState(diasDesdeRespaldo)
 
   function exportar() {
     descargar(serializarRespaldo(datos), nombreArchivoRespaldo())
+    anotarRespaldo()
+    setDias(0)
     setMensaje({ tipo: 'ok', texto: 'Respaldo descargado. Guárdalo en Drive o donde prefieras.' })
   }
 
@@ -34,6 +58,8 @@ export function Respaldo({ datos, onReemplazar }: Props) {
     const archivo = new File([serializarRespaldo(datos)], nombre, { type: 'application/json' })
     try {
       await navigator.share({ files: [archivo], title: 'Respaldo APPGYM' })
+      anotarRespaldo()
+      setDias(0)
     } catch (e) {
       if ((e as Error).name !== 'AbortError') exportar()
     }
@@ -71,9 +97,14 @@ export function Respaldo({ datos, onReemplazar }: Props) {
   const puedeCompartir = typeof navigator !== 'undefined' && 'canShare' in navigator
 
   return (
-    <section className="tarjeta">
+    <section className="tarjeta" id="respaldo">
       <h2>Respaldo</h2>
       <p>Tus datos viven solo en este teléfono. Exporta un respaldo de vez en cuando.</p>
+      {datos.perfil && (dias === null || dias > DIAS_AVISO) && (
+        <p className="aviso">
+          {dias === null ? 'Todavía no exportaste un respaldo desde este teléfono.' : `Hace ${dias} días que no exportas un respaldo.`}
+        </p>
+      )}
       <div className="acciones columna">
         <button type="button" className="primario" onClick={exportar}>
           Exportar respaldo (JSON)

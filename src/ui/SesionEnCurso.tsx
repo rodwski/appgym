@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, History, Minus, Plus, StickyNote, Trophy, Video, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   MAX_NOTA,
   NOMBRE_ZONA,
@@ -47,6 +48,8 @@ interface Props {
   onCerrar: () => void
   onDescanso: (etiqueta: string, seg: number) => void
   onNotaFija: (ejercicioId: string, texto: string) => void
+  /** Temporizador de descanso, fijo abajo en la zona del pulgar (APP-12). */
+  temporizador?: ReactNode
 }
 
 interface EstadoEj {
@@ -61,7 +64,7 @@ interface EstadoEj {
   sugerencia: { i: number; s: Sugerencia } | null
 }
 
-const RPES = Array.from({ length: 19 }, (_, i) => 1 + i * 0.5)
+const RPES = [5, 6, 7, 8, 9, 10]
 const coma = (n: number) => String(n).replace('.', ',')
 
 const TEXTO_COLOR = {
@@ -124,7 +127,7 @@ function registrado(ep: EjercicioPlan, f: EstadoEj): EjercicioRegistrado {
   return r
 }
 
-export function SesionEnCurso({ datos, plan, sesion, existente, onBorrador, onTerminar, onCerrar, onDescanso, onNotaFija }: Props) {
+export function SesionEnCurso({ datos, plan, sesion, existente, onBorrador, onTerminar, onCerrar, onDescanso, onNotaFija, temporizador }: Props) {
   const kit = useMemo(() => kitDe(datos), [datos])
   const regId = existente?.id ?? `reg-${plan.id}-${sesion.id}`
   const [fecha, setFecha] = useState(() => {
@@ -139,6 +142,14 @@ export function SesionEnCurso({ datos, plan, sesion, existente, onBorrador, onTe
     ),
   )
   const [historial, setHistorial] = useState<EjercicioPlan | null>(null)
+  /** Ejercicio a la vista (el último paso es el cierre). Empieza en el primero con series pendientes. */
+  const [paso, setPaso] = useState(() => {
+    const i = ests.findIndex((x) => x.series.some((y) => !y.hecha))
+    return i < 0 ? sesion.ejercicios.length : i
+  })
+  /** Serie abierta para editar en cada ejercicio (si no, la primera pendiente). */
+  const [abiertas, setAbiertas] = useState<Record<number, number | undefined>>({})
+  const cuerpo = useRef<HTMLDivElement>(null)
   // Una sesión ya terminada se edita y se guarda al final; una nueva o en curso se guarda sola.
   const [editandoTerminada] = useState(() => !!existente && !existente.enCurso)
   const tocado = useRef(false)
@@ -177,6 +188,7 @@ export function SesionEnCurso({ datos, plan, sesion, existente, onBorrador, onTe
     actualizar(i, (x) => ({ ...x, series: x.series.map((s, j) => (j === k ? { ...s, ...c } : s)) }))
 
   function marcar(i: number, k: number) {
+    setAbiertas((a) => ({ ...a, [i]: undefined }))
     const ep = sesion.ejercicios[i]
     const x = ests[i]
     const s = x.series[k]
@@ -231,76 +243,207 @@ export function SesionEnCurso({ datos, plan, sesion, existente, onBorrador, onTe
   const hechas = reg.ejercicios.reduce((t, e, i) => t + Math.min(sesion.ejercicios[i].series, e.valores.length), 0)
   const COMPLETADA = { si: 'completa', parcial: 'en parte', no: 'no hecha' }
 
+  const n = sesion.ejercicios.length
+  const pendiente = (i: number) => ests[i].series.findIndex((x) => !x.hecha)
+  const serieActual = (i: number) => abiertas[i] ?? pendiente(i)
+  const ejHecho = (i: number) => ests[i].series.length > 0 && ests[i].series.every((x) => x.hecha)
+
+  function ir(p: number) {
+    setPaso(Math.max(0, Math.min(n, p)))
+    cuerpo.current?.closest('.pantalla-sesion')?.scrollTo({ top: 0 })
+  }
+
+  /** Botón grande de la zona del pulgar: marca la serie abierta o pasa al siguiente ejercicio. */
+  const kActual = paso < n ? serieActual(paso) : -1
+  const serieAbierta = kActual >= 0 ? ests[paso].series[kActual] : undefined
+  const principal =
+    paso >= n ? null : serieAbierta && !serieAbierta.hecha ? `Serie ${kActual + 1} hecha` : serieAbierta ? 'Listo' : paso < n - 1 ? 'Siguiente ejercicio' : 'Ir al cierre'
+
+  function accionPrincipal() {
+    if (serieAbierta && !serieAbierta.hecha) marcar(paso, kActual)
+    else if (serieAbierta) setAbiertas((a) => ({ ...a, [paso]: undefined }))
+    else ir(paso + 1)
+  }
+
   return (
-    <div className="formulario registro">
-      <h3>{editandoTerminada ? 'Editar sesión' : 'Sesión en curso'}</h3>
-      <p className="tenue">
-        Toca ✓ al terminar cada serie: arranca el descanso. Corrige peso, repeticiones y RPE si hiciste otra cosa. RPE: 10 = máximo esfuerzo, 8 = te
-        quedaban 2 repeticiones.{editandoTerminada ? '' : ' Todo se guarda solo.'}
-      </p>
-      {sesion.ejercicios.map((ep, i) => (
-        <EjercicioEnCurso
-          key={`${ep.espacio}-${ep.ejercicioId}`}
-          datos={datos}
-          ep={ep}
-          est={ests[i]}
-          regId={regId}
-          onMarcar={(k) => marcar(i, k)}
-          onSerie={(k, c) => cambiarSerie(i, k, c)}
-          onEstado={(c) => actualizar(i, (x) => ({ ...x, ...c }))}
-          onAplicar={() => aplicarSugerencia(i)}
-          onAgregar={() => agregarSerie(i)}
-          onQuitar={() => quitarSerie(i)}
-          onHistorial={() => setHistorial(ep)}
-          onNotaFija={onNotaFija}
-        />
-      ))}
-      <fieldset className="subtarjeta">
-        <legend>Cierre</legend>
-        <label>
-          Fecha
-          <input
-            type="date"
-            value={fecha}
-            onChange={(e) => {
-              tocado.current = true
-              setFecha(e.target.value)
-            }}
+    <div className="registro">
+      <div className="sesion-barra">
+        <div className="fila-barra">
+          <button type="button" className="icono-boton fantasma" aria-label={editandoTerminada ? 'Cancelar' : 'Salir (lo hecho queda guardado)'} onClick={onCerrar}>
+            <X aria-hidden="true" />
+          </button>
+          <div className="titulos">
+            <h3>{editandoTerminada ? `Editar · ${sesion.titulo}` : sesion.titulo}</h3>
+            <span className="tenue">
+              {paso < n ? `Ejercicio ${paso + 1} de ${n}` : 'Cierre'} · {hechas}/{planSeries} series
+            </span>
+          </div>
+        </div>
+        <ol className="segmentos" aria-label="Ejercicios de la sesión">
+          {sesion.ejercicios.map((ep, i) => (
+            <li key={`${ep.espacio}-${ep.ejercicioId}`} className={i === paso ? 'actual' : ejHecho(i) ? 'hecho' : ''}>
+              <button
+                type="button"
+                aria-label={`Ir a ${ejercicio(ep.ejercicioId).nombre}${ejHecho(i) ? ' (hecho)' : ''}`}
+                aria-current={i === paso ? 'step' : undefined}
+                onClick={() => ir(i)}
+              />
+            </li>
+          ))}
+          <li className={paso === n ? 'actual' : ''}>
+            <button type="button" aria-label="Ir al cierre" aria-current={paso === n ? 'step' : undefined} onClick={() => ir(n)} />
+          </li>
+        </ol>
+      </div>
+      <div className="cuerpo-sesion" ref={cuerpo}>
+        {paso === 0 && hechas === 0 && (
+          <p className="tenue">
+            Toca «Serie hecha» al terminar: arranca el descanso. Corrige carga, repeticiones y RPE si hiciste otra cosa (RPE 10 = al máximo, 8 = te
+            quedaban 2).{editandoTerminada ? '' : ' Todo se guarda solo.'}
+          </p>
+        )}
+        {sesion.ejercicios.map((ep, i) => (
+          <EjercicioEnCurso
+            key={`${ep.espacio}-${ep.ejercicioId}`}
+            hidden={i !== paso}
+            datos={datos}
+            ep={ep}
+            est={ests[i]}
+            regId={regId}
+            abierta={serieActual(i)}
+            onAbrir={(k) => setAbiertas((a) => ({ ...a, [i]: k }))}
+            onMarcar={(k) => marcar(i, k)}
+            onSerie={(k, c) => cambiarSerie(i, k, c)}
+            onEstado={(c) => actualizar(i, (x) => ({ ...x, ...c }))}
+            onAplicar={() => aplicarSugerencia(i)}
+            onAgregar={() => agregarSerie(i)}
+            onQuitar={() => quitarSerie(i)}
+            onHistorial={() => setHistorial(ep)}
+            onNotaFija={onNotaFija}
           />
-        </label>
-        <label>
-          Notas de la sesión
-          <textarea
-            rows={2}
-            value={notas}
-            onChange={(e) => {
-              tocado.current = true
-              setNotas(e.target.value)
-            }}
-          />
-        </label>
-        <p className="tenue">
-          Series hechas: {hechas} de {planSeries} → sesión {COMPLETADA[reg.completada]}. Las que no marques cuentan como no hechas.
-        </p>
-      </fieldset>
-      <div className="acciones">
-        <button type="button" className="primario" onClick={() => onTerminar(reg)}>
-          {editandoTerminada ? 'Guardar cambios' : 'Terminar sesión'}
-        </button>
-        <button type="button" onClick={onCerrar}>
-          {editandoTerminada ? 'Cancelar' : 'Seguir después'}
-        </button>
+        ))}
+        <section className="cierre" hidden={paso !== n} aria-label="Cierre de la sesión">
+          <h3 className="ej-nombre">Cierre</h3>
+          <p className="resumen-cierre">
+            {hechas} de {planSeries} series · sesión {COMPLETADA[reg.completada]}
+          </p>
+          <p className="tenue">Las series que no marques cuentan como no hechas.</p>
+          <label>
+            Fecha
+            <input
+              type="date"
+              value={fecha}
+              onChange={(e) => {
+                tocado.current = true
+                setFecha(e.target.value)
+              }}
+            />
+          </label>
+          <label>
+            Notas de la sesión
+            <textarea
+              rows={3}
+              value={notas}
+              onChange={(e) => {
+                tocado.current = true
+                setNotas(e.target.value)
+              }}
+            />
+          </label>
+          <div className="acciones columna">
+            <button type="button" className="primario boton-grande" onClick={() => onTerminar(reg)}>
+              {editandoTerminada ? 'Guardar cambios' : 'Terminar sesión'}
+            </button>
+            <button type="button" onClick={onCerrar}>
+              {editandoTerminada ? 'Cancelar' : 'Seguir después'}
+            </button>
+          </div>
+        </section>
+      </div>
+      <div className="pie-sesion">
+        {temporizador}
+        {principal && (
+          <div className="navegar">
+            <button type="button" aria-label="Ejercicio anterior" disabled={paso === 0} onClick={() => ir(paso - 1)}>
+              <ChevronLeft aria-hidden="true" />
+            </button>
+            <button type="button" className="primario boton-serie" onClick={accionPrincipal}>
+              {principal.startsWith('Serie') && <Check className="icono" aria-hidden="true" />}
+              {principal}
+            </button>
+            <button type="button" aria-label="Ejercicio siguiente" onClick={() => ir(paso + 1)}>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
       {historial && <HistorialEjercicio datos={datos} ejercicioId={historial.ejercicioId} unidad={historial.unidad} onCerrar={() => setHistorial(null)} />}
     </div>
   )
 }
 
+/** Número con botones − / + grandes (APP-12): se usa sin abrir el teclado, pero el número también se puede escribir. */
+function Paso({
+  rotulo,
+  etiqueta,
+  valor,
+  paso,
+  min = 0,
+  max,
+  decimal,
+  chico,
+  className,
+  onCambio,
+}: {
+  rotulo: string
+  etiqueta: string
+  valor: number | undefined
+  paso: number
+  min?: number
+  max?: number
+  decimal?: boolean
+  chico?: boolean
+  className?: string
+  onCambio: (v: number | undefined, desdeTexto?: string) => void
+}) {
+  const limitar = (v: number) => Math.min(max ?? Infinity, Math.max(min, Math.round(v * 100) / 100))
+  return (
+    <div className="paso">
+      <span className="rotulo" aria-hidden="true">
+        {rotulo}
+      </span>
+      <span className={`control${chico ? ' chico' : ''}`}>
+        <button type="button" aria-label={`Restar ${String(paso).replace('.', ',')} a ${etiqueta}`} onClick={() => onCambio(limitar((valor ?? 0) - paso))}>
+          <Minus aria-hidden="true" />
+        </button>
+        <input
+          aria-label={etiqueta}
+          type="number"
+          inputMode={decimal ? 'decimal' : 'numeric'}
+          step={decimal ? '0.5' : '1'}
+          min={min}
+          max={max}
+          className={className}
+          value={valor ?? ''}
+          onChange={(x) => onCambio(x.target.value === '' ? undefined : Number(x.target.value), x.target.value)}
+        />
+        <button type="button" aria-label={`Sumar ${String(paso).replace('.', ',')} a ${etiqueta}`} onClick={() => onCambio(limitar((valor ?? 0) + paso))}>
+          <Plus aria-hidden="true" />
+        </button>
+      </span>
+    </div>
+  )
+}
+
 interface PropsEj {
+  hidden: boolean
   datos: DatosApp
   ep: EjercicioPlan
   est: EstadoEj
   regId: string
+  /** Serie abierta para editar (−1: ninguna). */
+  abierta: number
+  onAbrir: (k: number) => void
   onMarcar: (k: number) => void
   onSerie: (k: number, c: Partial<SerieRegistrada>) => void
   onEstado: (c: Partial<EstadoEj>) => void
@@ -311,7 +454,8 @@ interface PropsEj {
   onNotaFija: (ejercicioId: string, texto: string) => void
 }
 
-function EjercicioEnCurso({ datos, ep, est, regId, onMarcar, onSerie, onEstado, onAplicar, onAgregar, onQuitar, onHistorial, onNotaFija }: PropsEj) {
+function EjercicioEnCurso(props: PropsEj) {
+  const { hidden, datos, ep, est, regId, abierta, onAbrir, onMarcar, onSerie, onEstado, onAplicar, onAgregar, onQuitar, onHistorial, onNotaFija } = props
   const e = ejercicio(ep.ejercicioId)
   const zs = zonaSemaforo(ep)
   const unidad = UNIDAD_CORTA[ep.unidad]
@@ -322,28 +466,59 @@ function EjercicioEnCurso({ datos, ep, est, regId, onMarcar, onSerie, onEstado, 
   const fija = datos.notasEjercicio[ep.ejercicioId] ?? ''
   const [editandoFija, setEditandoFija] = useState(false)
   const [textoFija, setTextoFija] = useState(fija)
+  const [tecnica, setTecnica] = useState(false)
   const color = !zs && est.dolor ? colorDurante(Number(est.dolorValor) || 0, est.paro) : zs ? colorDurante(Math.max(0, ...est.series.filter((s) => s.hecha).map((s) => s.dolor ?? 0)), est.paro) : null
+  const video = datos.videos[e.id] ?? e.video
+  const pasoCarga = ep.pieza === 'barra' ? 2.5 : 1
+  const pasoValor = ep.unidad === 'metros' ? 10 : ep.unidad.startsWith('segundos') || ep.unidad === 'intervalos' || ep.unidad === 'circuito' ? 5 : 1
+  const prefijo = ep.unidad === 'circuito' ? 'R' : ''
+
+  const resumen = (s: SerieRegistrada) =>
+    `${s.cargaKg !== undefined && ep.cargable ? `${coma(s.cargaKg)} kg × ` : ''}${Number.isFinite(s.valor) ? s.valor : '—'} ${unidad}`
 
   return (
-    <fieldset className="subtarjeta ejercicio-en-curso">
-      <legend>{e.nombre}</legend>
-      <p className="tenue">
-        Plan: {textoDosis(ep)} · {ep.descanso} · {textoRpe(ep)}
+    <fieldset className="subtarjeta ejercicio-en-curso" hidden={hidden}>
+      <legend className="ej-nombre">{e.nombre}</legend>
+      <p className="objetivo">
+        {textoDosis(ep)} · descanso {ep.descanso} · {textoRpe(ep)}
       </p>
       {ep.nota && <p className="nota-plan">{ep.nota}</p>}
+      <div className="accesos">
+        <a className="boton" href={video ?? e.busquedaVideo} target="_blank" rel="noreferrer" aria-label={video ? 'Ver vídeo' : 'Buscar vídeo'}>
+          <Video className="icono" aria-hidden="true" /> Vídeo
+        </a>
+        <button type="button" aria-expanded={tecnica} onClick={() => setTecnica(!tecnica)}>
+          <BookOpen className="icono" aria-hidden="true" /> Técnica
+        </button>
+        <button type="button" onClick={onHistorial}>
+          <History className="icono" aria-hidden="true" /> Historial
+        </button>
+      </div>
+      {tecnica && (
+        <div className="tecnica">
+          <p>{e.descripcion}</p>
+          <p className="tenue">
+            <strong>Para la bici:</strong> {e.utilidadMtb}
+          </p>
+        </div>
+      )}
       <div className="ultima-vez">
         {ultima ? (
           <>
             <span>
               <strong>La última vez</strong> ({fechaLarga(ultima.fecha)}): {textoSeries(ultima.series, unidad)}
             </span>
-            {ultima.nota && <small>📝 {ultima.nota}</small>}
+            {ultima.nota && <small>Nota: {ultima.nota}</small>}
           </>
         ) : (
           <span className="tenue">Primera vez que registras este ejercicio.</span>
         )}
         {mejor !== undefined && <small>Mejor marca (1RM estimado): {kgTexto(mejor)}</small>}
-        {record && <strong className="record">🏆 ¡Nueva mejor marca! ({kgTexto(hoy)})</strong>}
+        {record && (
+          <strong className="record">
+            <Trophy className="icono" aria-hidden="true" /> ¡Nueva mejor marca! ({kgTexto(hoy)})
+          </strong>
+        )}
       </div>
       {editandoFija ? (
         <div className="fila-nota">
@@ -366,77 +541,92 @@ function EjercicioEnCurso({ datos, ep, est, regId, onMarcar, onSerie, onEstado, 
         </div>
       ) : (
         <button type="button" className="enlace" onClick={() => setEditandoFija(true)}>
-          {fija ? `📝 ${fija}` : '+ Nota fija (se muestra siempre)'}
+          <StickyNote className="icono" aria-hidden="true" />
+          {fija ? fija : 'Nota fija (se muestra siempre)'}
         </button>
       )}
       <ol className="series-registro">
-        {est.series.map((s, k) => (
-          <li key={k} className={s.hecha ? 'hecha' : ''}>
-            <span className="num">{ep.unidad === 'circuito' ? 'R' : ''}{k + 1}</span>
-            {ep.cargable && (
-              <label>
-                <span className="sr">Carga de la serie {k + 1}</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  min="0"
-                  value={s.cargaKg ?? ''}
-                  onChange={(x) => onSerie(k, { cargaKg: x.target.value === '' ? undefined : Number(x.target.value) })}
-                />
-                <small>kg</small>
-              </label>
-            )}
-            <label>
-              <span className="sr">
-                {unidad} de la serie {k + 1}
+        {est.series.map((s, k) => {
+          const abiertaAqui = k === abierta
+          return (
+            <li key={k} className={[s.hecha ? 'hecha' : '', abiertaAqui ? 'actual' : ''].filter(Boolean).join(' ')}>
+              <span className="num">
+                {prefijo}
+                {k + 1}
               </span>
-              <input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                value={Number.isFinite(s.valor) ? s.valor : ''}
-                onChange={(x) => onSerie(k, { valor: Number(x.target.value) || 0 })}
-              />
-              <small>{unidad}</small>
-            </label>
-            <label>
-              <span className="sr">RPE de la serie {k + 1}</span>
-              <select value={s.rpe ?? ''} onChange={(x) => onSerie(k, { rpe: x.target.value === '' ? undefined : Number(x.target.value) })}>
-                <option value="">RPE</option>
-                {RPES.map((n) => (
-                  <option key={n} value={n}>
-                    {coma(n)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {zs && (
-              <label>
-                <span className="sr">Dolor de la serie {k + 1} (0 a 10)</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
-                  max="10"
-                  className={`dolor-${colorDurante(s.dolor ?? 0)}`}
-                  value={s.dolor ?? 0}
-                  onChange={(x) => onSerie(k, { dolor: Math.min(10, Math.max(0, Math.round(Number(x.target.value) || 0))) })}
-                />
-                <small>dolor</small>
-              </label>
-            )}
-            <button
-              type="button"
-              className={`check ${s.hecha ? 'activo' : ''}`}
-              aria-pressed={s.hecha}
-              aria-label={s.hecha ? `Desmarcar serie ${k + 1}` : `Marcar serie ${k + 1} como hecha`}
-              onClick={() => onMarcar(k)}
-            >
-              ✓
-            </button>
-          </li>
-        ))}
+              {abiertaAqui ? (
+                <div className="editor-serie">
+                  {ep.cargable && (
+                    <Paso
+                      rotulo="Carga (kg)"
+                      etiqueta={`Carga de la serie ${k + 1}`}
+                      valor={s.cargaKg}
+                      paso={pasoCarga}
+                      decimal
+                      onCambio={(v) => onSerie(k, { cargaKg: v })}
+                    />
+                  )}
+                  <Paso
+                    rotulo={unidad}
+                    etiqueta={`${unidad} de la serie ${k + 1}`}
+                    valor={Number.isFinite(s.valor) ? s.valor : undefined}
+                    paso={pasoValor}
+                    onCambio={(v) => onSerie(k, { valor: Number(v) || 0 })}
+                  />
+                  <div className="paso">
+                    <span className="rotulo" id={`rpe-${regId}-${ep.espacio}-${k}`}>
+                      RPE{s.rpe !== undefined && !Number.isInteger(s.rpe) ? ` ${coma(s.rpe)}` : ''}
+                    </span>
+                    <div className="rpe-chips" role="group" aria-labelledby={`rpe-${regId}-${ep.espacio}-${k}`}>
+                      {RPES.map((r) => {
+                        const on = s.rpe !== undefined && Math.floor(s.rpe) === r
+                        return (
+                          <button
+                            key={r}
+                            type="button"
+                            className={on ? 'chip activo' : 'chip'}
+                            aria-pressed={on}
+                            aria-label={`RPE ${r} en la serie ${k + 1}`}
+                            onClick={() => onSerie(k, { rpe: on ? undefined : r })}
+                          >
+                            {r}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  {zs && (
+                    <Paso
+                      rotulo={`Dolor en ${NOMBRE_ZONA[zs]} (0–10)`}
+                      etiqueta={`Dolor de la serie ${k + 1} (0 a 10)`}
+                      valor={s.dolor ?? 0}
+                      paso={1}
+                      max={10}
+                      chico
+                      className={`dolor-${colorDurante(s.dolor ?? 0)}`}
+                      onCambio={(v) => onSerie(k, { dolor: Math.min(10, Math.max(0, Math.round(Number(v) || 0))) })}
+                    />
+                  )}
+                </div>
+              ) : (
+                <button type="button" className="resumen-serie" aria-label={`Editar serie ${k + 1}: ${resumen(s)}`} onClick={() => onAbrir(k)}>
+                  {resumen(s)}
+                  {s.rpe !== undefined && <span className="rpe-mini">RPE {coma(s.rpe)}</span>}
+                  {zs && s.hecha && <span className="rpe-mini">dolor {s.dolor ?? 0}</span>}
+                </button>
+              )}
+              <button
+                type="button"
+                className={`check ${s.hecha ? 'activo' : ''}`}
+                aria-pressed={s.hecha}
+                aria-label={s.hecha ? `Desmarcar serie ${k + 1}` : `Marcar serie ${k + 1} como hecha`}
+                onClick={() => onMarcar(k)}
+              >
+                <Check aria-hidden="true" strokeWidth={3} />
+              </button>
+            </li>
+          )
+        })}
       </ol>
       {est.sugerencia && (
         <div className="sugerencia" role="status">
@@ -447,59 +637,59 @@ function EjercicioEnCurso({ datos, ep, est, regId, onMarcar, onSerie, onEstado, 
             </button>
           )}
           <button type="button" className="cerrar" aria-label="Descartar sugerencia" onClick={() => onEstado({ sugerencia: null })}>
-            ✕
+            <X aria-hidden="true" />
           </button>
         </div>
       )}
       <div className="barra-ejercicio">
         <button type="button" onClick={onAgregar}>
-          + Serie
+          <Plus className="icono" aria-hidden="true" /> Serie
         </button>
         {est.series.length > 1 && !est.series.at(-1)!.hecha && (
           <button type="button" onClick={onQuitar}>
-            − Serie
+            <Minus className="icono" aria-hidden="true" /> Serie
           </button>
         )}
-        <button type="button" onClick={onHistorial}>
-          Historial
-        </button>
       </div>
-      <label>
-        Nota de hoy
-        <input maxLength={MAX_NOTA} value={est.nota} placeholder="Por ejemplo: me dolió el agarre" onChange={(x) => onEstado({ nota: x.target.value })} />
-      </label>
-      <div className="fila">
-        {!zs && (
+      {color && TEXTO_COLOR[color] && <p className="aviso">{TEXTO_COLOR[color]}</p>}
+      <details className="otros-ejercicio" open={!!(est.dolor || est.nota || est.paro) || undefined}>
+        <summary>{zs ? 'Dolor y nota de hoy' : est.dolor ? `Dolor en ${NOMBRE_ZONA[est.dolor]} · nota de hoy` : '¿Dolor? · Nota de hoy'}</summary>
+        <div>
           <label>
-            Dolor
-            <select value={est.dolor} onChange={(x) => onEstado({ dolor: x.target.value as Zona | '' })}>
-              <option value="">Sin dolor</option>
-              {ZONAS.map((z) => (
-                <option key={z} value={z}>
-                  Dolor en {NOMBRE_ZONA[z]}
-                </option>
-              ))}
-            </select>
+            Nota de hoy
+            <input maxLength={MAX_NOTA} value={est.nota} placeholder="Por ejemplo: me dolió el agarre" onChange={(x) => onEstado({ nota: x.target.value })} />
           </label>
-        )}
-        {!zs && est.dolor && (
-          <label>
-            Dolor en {NOMBRE_ZONA[est.dolor]} (0–10)
-            <input type="number" inputMode="numeric" min="0" max="10" value={est.dolorValor} onChange={(x) => onEstado({ dolorValor: x.target.value })} />
-          </label>
-        )}
-      </div>
-      {(zs || est.dolor) && (
-        <>
-          {zs && <p className="tenue">Anota en cada serie el dolor en {NOMBRE_ZONA[zs]} (0–10).</p>}
-          <label className="opcion">
-            <input type="checkbox" checked={est.paro} onChange={(x) => onEstado({ paro: x.target.checked })} />
-            Tuve que parar por dolor
-          </label>
-          {color && TEXTO_COLOR[color] && <p className="aviso">{TEXTO_COLOR[color]}</p>}
-          {!zs && <p className="tenue">{ESCALA_DOLOR}</p>}
-        </>
-      )}
+          {!zs && (
+            <label>
+              Dolor
+              <select value={est.dolor} onChange={(x) => onEstado({ dolor: x.target.value as Zona | '' })}>
+                <option value="">Sin dolor</option>
+                {ZONAS.map((z) => (
+                  <option key={z} value={z}>
+                    Dolor en {NOMBRE_ZONA[z]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!zs && est.dolor && (
+            <label>
+              Dolor en {NOMBRE_ZONA[est.dolor]} (0–10)
+              <input type="number" inputMode="numeric" min="0" max="10" value={est.dolorValor} onChange={(x) => onEstado({ dolorValor: x.target.value })} />
+            </label>
+          )}
+          {(zs || est.dolor) && (
+            <>
+              {zs && <p className="tenue">Anota en cada serie el dolor en {NOMBRE_ZONA[zs]} (0–10).</p>}
+              <label className="opcion">
+                <input type="checkbox" checked={est.paro} onChange={(x) => onEstado({ paro: x.target.checked })} />
+                Tuve que parar por dolor
+              </label>
+              {!zs && <p className="tenue">{ESCALA_DOLOR}</p>}
+            </>
+          )}
+        </div>
+      </details>
     </fieldset>
   )
 }

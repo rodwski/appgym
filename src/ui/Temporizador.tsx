@@ -1,3 +1,4 @@
+import { Bell, BellOff, Pause, Play, RotateCcw, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { AjustesTemporizador } from '../domain/types'
 import {
@@ -51,9 +52,14 @@ interface Props {
   /** Ajustes del aviso (APP-13). */
   ajustes: AjustesTemporizador
   onAjustes: (a: AjustesTemporizador) => void
+  /** Flota sobre la navegación (fuera de la sesión en curso). En la sesión va fijo abajo, en la zona del pulgar. */
+  flotante?: boolean
 }
 
-export function Temporizador({ estado, onCambio, onCerrar, ajustes, onAjustes }: Props) {
+const RADIO = 32
+const CIRCULO = 2 * Math.PI * RADIO
+
+export function Temporizador({ estado, onCambio, onCerrar, ajustes, onAjustes, flotante = false }: Props) {
   const [ahora, setAhora] = useState(() => Date.now())
   const [verAjustes, setVerAjustes] = useState(false)
   const avisado = useRef(false)
@@ -100,10 +106,23 @@ export function Temporizador({ estado, onCambio, onCerrar, ajustes, onAjustes }:
     onCambio(f(estado, n))
   }
 
+  const fraccion = estado.inicial > 0 ? Math.min(1, seg / estado.inicial) : 0
+
   return (
-    <div className={`temporizador${fin ? ' fin' : ''}`} role="timer" aria-label={`Descanso: ${estado.etiqueta}`}>
-      <div className="temporizador-cabecera">
-        <span className="tenue">Descanso · {estado.etiqueta}</span>
+    <div className={`temporizador${flotante ? ' flotante' : ''}${fin ? ' fin' : ''}`} role="timer" aria-label={`Descanso: ${estado.etiqueta}`}>
+      <div className="anillo">
+        <svg viewBox="0 0 76 76" aria-hidden="true">
+          <circle className="pista" cx="38" cy="38" r={RADIO} />
+          <circle className="avance" cx="38" cy="38" r={RADIO} strokeDasharray={CIRCULO} strokeDashoffset={CIRCULO * (1 - fraccion)} />
+        </svg>
+        <p className="reloj" aria-live={fin ? 'assertive' : 'off'}>
+          {fin ? '¡A la serie!' : formatoReloj(seg)}
+        </p>
+      </div>
+      <div className="temporizador-cabecera" style={{ gridColumn: '2 / -1' }}>
+        <span className="tenue">
+          {enPausa ? 'En pausa' : 'Descanso'} · {estado.etiqueta}
+        </span>
         <span className="temporizador-acciones">
           <button
             type="button"
@@ -113,27 +132,24 @@ export function Temporizador({ estado, onCambio, onCerrar, ajustes, onAjustes }:
             aria-expanded={verAjustes}
             title="Ajustes del aviso"
           >
-            {ajustes.sonido || ajustes.vibracion ? '🔔' : '🔕'}
+            {ajustes.sonido || ajustes.vibracion ? <Bell aria-hidden="true" /> : <BellOff aria-hidden="true" />}
           </button>
           <button type="button" className="cerrar" onClick={onCerrar} aria-label="Cerrar temporizador">
-            ✕
+            <X aria-hidden="true" />
           </button>
         </span>
       </div>
-      {verAjustes && <AjustesAviso valor={ajustes} onCambio={onAjustes} compacto />}
-      <p className="reloj" aria-live={fin ? 'assertive' : 'off'}>
-        {fin ? '¡A la serie!' : formatoReloj(seg)}
-      </p>
-      <div className="temporizador-botones">
+      <div className="temporizador-botones" style={{ gridColumn: '2 / -1' }}>
         <button type="button" onClick={() => cambiar((t, n) => ajustar(t, -PASO_AJUSTE, n))} disabled={fin} aria-label="Restar 15 segundos">
           −15 s
         </button>
         {fin ? (
-          <button type="button" className="primario" onClick={() => cambiar(reiniciar)}>
-            Repetir {formatoReloj(estado.inicial)}
+          <button type="button" className="primario" onClick={() => cambiar(reiniciar)} aria-label={`Repetir ${formatoReloj(estado.inicial)}`}>
+            <RotateCcw className="icono" aria-hidden="true" /> {formatoReloj(estado.inicial)}
           </button>
         ) : (
           <button type="button" onClick={() => cambiar(enPausa ? reanudar : pausar)}>
+            {enPausa ? <Play className="icono" aria-hidden="true" /> : <Pause className="icono" aria-hidden="true" />}
             {enPausa ? 'Seguir' : 'Pausa'}
           </button>
         )}
@@ -141,6 +157,7 @@ export function Temporizador({ estado, onCambio, onCerrar, ajustes, onAjustes }:
           +15 s
         </button>
       </div>
+      {verAjustes && <AjustesAviso valor={ajustes} onCambio={onAjustes} compacto />}
     </div>
   )
 }

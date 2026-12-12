@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { Bike, CalendarDays, ChevronDown, Dumbbell, HeartPulse, UserRound, type LucideIcon } from 'lucide-react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   DIAS_SEMANA,
   NOMBRE_DIA,
   NOMBRE_FOCO,
+  NOMBRE_LUGAR,
   NOMBRE_NIVEL,
   NOMBRE_ZONA,
   ZONAS,
@@ -78,6 +80,8 @@ export function PerfilForm({ datos, onCambio }: Props) {
     return r
   })
   const [mensaje, setMensaje] = useState<string | null>(null)
+  /** Hay cambios sin guardar (muestra la barra fija «Guardar»). */
+  const [sucio, setSucio] = useState(false)
   const [hoy] = useState(() => iso(new Date()))
 
   const ex = p?.experiencia
@@ -173,6 +177,7 @@ export function PerfilForm({ datos, onCambio }: Props) {
         diasBici: DIAS_SEMANA.filter((x) => bici[x] !== 'no').map((x) => ({ dia: x, tipo: bici[x] as TipoDiaBici })),
       },
     })
+    setSucio(false)
     setMensaje(
       diasGym.length === 0
         ? 'Guardado. Elige al menos un día de gimnasio para poder generar el plan.'
@@ -181,7 +186,34 @@ export function PerfilForm({ datos, onCambio }: Props) {
   }
 
   return (
-    <form className="formulario" onSubmit={guardar}>
+    <form
+      className="formulario"
+      onSubmit={guardar}
+      onChange={() => {
+        setSucio(true)
+        setMensaje(null)
+      }}
+      onClickCapture={(e) => {
+        if ((e.target as HTMLElement).closest('.seccion button[type="button"], .ajustes button[type="button"]')) {
+          setSucio(true)
+          setMensaje(null)
+        }
+      }}
+      onInvalidCapture={(e) => (e.target as HTMLElement).closest('details')?.setAttribute('open', '')}
+    >
+      <header className="perfil-cabecera">
+        <span className="avatar" aria-hidden="true">
+          {(nombre.trim()[0] ?? '?').toUpperCase()}
+        </span>
+        <div>
+          <h1>{nombre.trim() || 'Tu perfil'}</h1>
+          <p className="tenue">
+            {[NOMBRE_DISCIPLINA[disciplina], NOMBRE_NIVEL[nivel], edad ? `${edad} años` : null].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      </header>
+
+      <Seccion Icono={UserRound} titulo="Datos personales" resumen={[peso && `${peso} kg`, altura && `${altura} cm`, meses === '' ? 'experiencia sin indicar' : null].filter(Boolean).join(' · ') || 'Nombre, edad, nivel y experiencia'} abierta={!p}>
       <fieldset className="tarjeta">
         <legend>Perfil</legend>
         <label>
@@ -314,7 +346,17 @@ export function PerfilForm({ datos, onCambio }: Props) {
           </div>
         )}
       </fieldset>
+      </Seccion>
 
+      <Seccion
+        Icono={HeartPulse}
+        titulo="Salud y lesiones"
+        resumen={(() => {
+          const act = lesiones.filter((l) => l.estado === 'actual').length
+          const pas = lesiones.length - act
+          return lesiones.length === 0 ? 'Sin lesiones registradas' : [act && `${act} actual${act > 1 ? 'es' : ''}`, pas && `${pas} pasada${pas > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
+        })()}
+      >
       <fieldset className="tarjeta">
         <legend>Salud y lesiones</legend>
         <p className="tenue">
@@ -382,7 +424,9 @@ export function PerfilForm({ datos, onCambio }: Props) {
           <textarea rows={2} value={notasSalud} onChange={(e) => setNotasSalud(e.target.value)} />
         </label>
       </fieldset>
+      </Seccion>
 
+      <Seccion Icono={Bike} titulo="Bici y foco" resumen={`${NOMBRE_BICI[tipoBici]} · foco ${NOMBRE_FOCO[foco].toLowerCase()}${fechaCarrera ? ' · con carrera' : ''}`}>
       <fieldset className="tarjeta">
         <legend>Bicicleta</legend>
         <div className="fila">
@@ -417,8 +461,6 @@ export function PerfilForm({ datos, onCambio }: Props) {
         </div>
       </fieldset>
 
-      <EquipoForm equipo={equipo} onCambio={setEquipo} />
-
       <fieldset className="tarjeta">
         <legend>Foco</legend>
         <label>
@@ -436,7 +478,13 @@ export function PerfilForm({ datos, onCambio }: Props) {
           <input type="date" value={fechaCarrera} onChange={(e) => setFechaCarrera(e.target.value)} />
         </label>
       </fieldset>
+      </Seccion>
 
+      <Seccion
+        Icono={CalendarDays}
+        titulo="Disponibilidad"
+        resumen={`${diasGym.length ? diasGym.map((x) => NOMBRE_DIA[x].slice(0, 3)).join(', ') : 'Sin días de gimnasio'} · ${minutos} min`}
+      >
       <fieldset className="tarjeta">
         <legend>Disponibilidad</legend>
         <p className="tenue">Días que puedes ir al gimnasio (máximo 5 sesiones por semana):</p>
@@ -474,6 +522,11 @@ export function PerfilForm({ datos, onCambio }: Props) {
           ))}
         </div>
       </fieldset>
+      </Seccion>
+
+      <Seccion Icono={Dumbbell} titulo="Equipo" resumen={equipo.atajo ? NOMBRE_LUGAR[equipo.atajo] : 'Lo que tienes para entrenar'}>
+        <EquipoForm equipo={equipo} onCambio={setEquipo} />
+      </Seccion>
 
       <AjustesForm
         ajustes={ajustes}
@@ -488,12 +541,42 @@ export function PerfilForm({ datos, onCambio }: Props) {
       <button type="submit" className="primario">
         Guardar
       </button>
+      {sucio && (
+        <div className="barra-guardar" role="region" aria-label="Cambios sin guardar">
+          <span>Cambios sin guardar</span>
+          <button type="submit" className="primario">
+            Guardar
+          </button>
+        </div>
+      )}
       {mensaje && (
         <p role="status" className="mensaje ok">
           {mensaje}
         </p>
       )}
     </form>
+  )
+}
+
+const NOMBRE_DISCIPLINA: Record<Disciplina, string> = { enduro: 'Enduro', downhill: 'Downhill', ambas: 'Enduro y DH' }
+const NOMBRE_BICI: Record<TipoBici, string> = { enduro: 'Enduro', downhill: 'Downhill', trail: 'Trail', ebike: 'E-bike' }
+
+/** Bloque plegable del perfil con su resumen (APP-12). */
+function Seccion({ Icono, titulo, resumen, abierta, children }: { Icono: LucideIcon; titulo: string; resumen: string; abierta?: boolean; children: ReactNode }) {
+  return (
+    <details className="tarjeta seccion" open={abierta}>
+      <summary>
+        <span className="icono-fila" aria-hidden="true">
+          <Icono />
+        </span>
+        <span className="fila-texto">
+          <strong>{titulo}</strong>
+          <span className="tenue">{resumen}</span>
+        </span>
+        <ChevronDown className="chevron" aria-hidden="true" />
+      </summary>
+      <div className="seccion-cuerpo">{children}</div>
+    </details>
   )
 }
 

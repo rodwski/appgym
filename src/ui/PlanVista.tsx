@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Check, Ellipsis, Pencil, Pin, Play, StickyNote, Timer, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NOMBRE_DIA, NOMBRE_ZONA, type BloqueExtra, type DatosApp, type EjercicioPlan, type PlanSemanal, type RegistroSesion, type SesionPlan } from '../domain/types'
 import { ejercicio, ETIQUETAS } from '../motor/biblioteca'
 import { textoDosis, textoRpe } from '../motor/dosis'
@@ -33,6 +34,8 @@ interface Props {
   datos: DatosApp
   onCambio: (d: DatosApp) => void
   irAPerfil: () => void
+  /** Sesión que se abre directo en modo «sesión en curso» (desde Inicio). */
+  abrirSesion?: string
 }
 
 const TIPO: Record<PlanSemanal['tipo'], string> = {
@@ -53,10 +56,14 @@ async function copiar(texto: string): Promise<boolean> {
   }
 }
 
-export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
+const DIA_HOY = () => (['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'] as const)[new Date().getDay()]
+
+export function PlanVista({ datos, onCambio, irAPerfil, abrirSesion }: Props) {
   const plan = datos.planes.at(-1)
   const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
-  const [registrando, setRegistrando] = useState<string | null>(null)
+  const [registrando, setRegistrando] = useState<string | null>(abrirSesion ?? null)
+  const [elegida, setElegida] = useState<string | null>(abrirSesion ?? null)
+  const [hoja, setHoja] = useState(false)
   const [textoIA, setTextoIA] = useState<string | null>(null)
   const [temporizador, setTemporizador] = useState<EstadoTemporizador | null>(null)
   const [reiniciando, setReiniciando] = useState(false)
@@ -141,6 +148,8 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
       const { plan: nuevo, lesiones } = siguienteSemana(base)
       onCambio({ ...base, salud: { ...base.salud, lesiones }, planes: [...base.planes.slice(0, -1), { ...plan!, cerrada: true }, nuevo] })
       setRegistrando(null)
+      setElegida(null)
+      setHoja(false)
       setMensaje({ tipo: 'ok', texto: `Semana ${nuevo.numeroSemana} generada.` })
       window.scrollTo({ top: 0 })
     })
@@ -152,6 +161,7 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
       setReiniciando(false)
       setBorrarCambios(false)
       setRegistrando(null)
+      setHoja(false)
       setMensaje({ tipo: 'ok', texto: 'Semana reiniciada desde cero.' })
       window.scrollTo({ top: 0 })
     })
@@ -166,6 +176,7 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
     if (!confirm('¿Rehacer el plan de esta semana con tu perfil actual? Se mantienen los ejercicios principales que sigan siendo aptos.')) return
     intentar(() => {
       reemplazarPlan(regenerarPlan(datos, plan!))
+      setHoja(false)
       setMensaje({ tipo: 'ok', texto: 'Plan actualizado.' })
     })
   }
@@ -174,128 +185,253 @@ export function PlanVista({ datos, onCambio, irAPerfil }: Props) {
     const t = textoParaIA(datos, plan!)
     if (await copiar(t)) {
       setTextoIA(null)
+      setHoja(false)
       setMensaje({ tipo: 'ok', texto: 'Texto copiado. Pégalo en el chat de IA que prefieras.' })
     } else {
       setTextoIA(t)
     }
   }
 
+  const sesionHoy = plan.sesiones.find((s) => s.dia === DIA_HOY())
+  const actual =
+    plan.sesiones.find((s) => s.id === elegida) ??
+    sesionHoy ??
+    plan.sesiones.find((s) => !regs.some((r) => r.sesionId === s.id && !r.enCurso)) ??
+    plan.sesiones[0]
+  const enCurso = registrando ? plan.sesiones.find((s) => s.id === registrando) : undefined
+  const regActual = actual && regs.find((r) => r.sesionId === actual.id)
+
+  const notaFija = (id: string, texto: string) => {
+    const notas = { ...datos.notasEjercicio }
+    if (texto) notas[id] = texto
+    else delete notas[id]
+    onCambio({ ...datos, notasEjercicio: notas })
+  }
+
+  const reloj = temporizador && (
+    <Temporizador
+      estado={temporizador}
+      onCambio={setTemporizador}
+      onCerrar={() => setTemporizador(null)}
+      ajustes={datos.temporizador}
+      onAjustes={(t) => onCambio({ ...datos, temporizador: t })}
+      flotante={!enCurso}
+    />
+  )
+
   return (
     <>
-      <SeguimientoLesiones datos={datos} onCambio={onCambio} />
-      <section className="tarjeta">
-        <h2>
-          Semana {plan.numeroSemana} · {fechaCorta(plan.semanaInicio)}
-        </h2>
-        <p className="tenue">
-          {TIPO[plan.tipo]} · {regs.length}/{plan.sesiones.length} sesiones registradas
-        </p>
-        {plan.avisos.length > 0 && (
-          <ul className="avisos">
-            {plan.avisos.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ul>
-        )}
-        <div className="acciones columna">
-          <button type="button" className="primario" onClick={siguiente} disabled={regs.length === 0}>
-            Cerrar semana y generar la siguiente
-          </button>
-          <button type="button" onClick={copiarIA}>
-            Copiar para revisar con IA
-          </button>
-          <button type="button" onClick={regenerar}>
-            Rehacer esta semana con mi perfil actual
-          </button>
-          {!reiniciando && (
-            <button type="button" className="peligro" onClick={() => setReiniciando(true)}>
-              Reiniciar esta semana desde cero
-            </button>
-          )}
-        </div>
-        {reiniciando && (
-          <div className="confirmar" role="alertdialog" aria-label="Confirmar reinicio">
-            <p>
-              <strong>¿Reiniciar la semana {plan.numeroSemana}?</strong> Se vuelve a generar desde cero
-              {regs.length > 0 ? ` y se borran los ${regs.length} registros de esta semana` : ''}. Las semanas cerradas y su
-              historial no se tocan.
-            </p>
-            {totalCambios(datos) > 0 && (
-              <label className="opcion">
-                <input type="checkbox" checked={borrarCambios} onChange={(e) => setBorrarCambios(e.target.checked)} />
-                También olvidar mis cambios a mano ({totalCambios(datos)}: fijados, quitados y agregados)
-              </label>
-            )}
-            <div className="acciones">
-              <button type="button" className="peligro" onClick={reiniciar}>
-                Sí, reiniciar
-              </button>
-              <button type="button" onClick={() => setReiniciando(false)}>
-                Cancelar
-              </button>
-            </div>
-          </div>
-        )}
-        {regs.length === 0 && <p className="tenue">Registra al menos una sesión para poder pasar a la semana siguiente.</p>}
-        {textoIA && (
-          <label className="formulario">
-            No se pudo copiar automáticamente. Mantén presionado el texto y elige «Copiar».
-            <textarea readOnly rows={10} value={textoIA} onFocus={(e) => e.target.select()} />
-          </label>
-        )}
-        {mensaje && (
-          <p role={mensaje.tipo === 'error' ? 'alert' : 'status'} className={`mensaje ${mensaje.tipo}`}>
-            {mensaje.texto}
+      <header className="plan-cabecera">
+        <div>
+          <h1>Semana {plan.numeroSemana}</h1>
+          <p className="tenue">
+            {fechaCorta(plan.semanaInicio)} · {TIPO[plan.tipo]} · {regs.length}/{plan.sesiones.length} registradas
           </p>
-        )}
-      </section>
+        </div>
+        <button type="button" className="icono-boton" aria-label="Acciones de la semana" aria-haspopup="dialog" onClick={() => setHoja(true)}>
+          <Ellipsis aria-hidden="true" />
+        </button>
+      </header>
+      {mensaje && (
+        <p role={mensaje.tipo === 'error' ? 'alert' : 'status'} className={`mensaje ${mensaje.tipo}`} style={{ margin: 0 }}>
+          {mensaje.texto}
+        </p>
+      )}
+      {plan.avisos.length > 0 && (
+        <ul className="avisos" style={{ margin: 0 }}>
+          {plan.avisos.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      )}
+      <SeguimientoLesiones datos={datos} onCambio={onCambio} />
 
-      {plan.sesiones.map((s) => (
+      {plan.sesiones.length > 1 && (
+        <div className="selector-dias" role="tablist" aria-label="Sesiones de la semana">
+          {plan.sesiones.map((s) => {
+            const r = regs.find((x) => x.sesionId === s.id)
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={s.id === actual?.id}
+                onClick={() => setElegida(s.id)}
+              >
+                <span className="listo">
+                  {NOMBRE_DIA[s.dia].slice(0, 3)}
+                  {r && !r.enCurso && <Check className="icono" aria-label="registrada" />}
+                </span>
+                <small>{s.id === sesionHoy?.id ? 'Hoy' : fechaCorta(fechaDeDia(plan.semanaInicio, s.dia))}</small>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {actual && (
         <Sesion
-          key={s.id}
+          key={actual.id}
           datos={datos}
           plan={plan}
-          sesion={s}
-          registro={regs.find((r) => r.sesionId === s.id)}
-          registrando={registrando === s.id}
-          onRegistrar={() => setRegistrando(s.id)}
-          onCancelar={() => setRegistrando(null)}
-          onGuardar={guardar}
-          onBorrador={(r) => onCambio(guardarBorrador(datos, r))}
-          onNotaFija={(id, texto) => {
-            const notas = { ...datos.notasEjercicio }
-            if (texto) notas[id] = texto
-            else delete notas[id]
-            onCambio({ ...datos, notasEjercicio: notas })
-          }}
-          onCambiarEjercicio={(espacio, id) => intentar(() => onCambio(cambiarEnSemana(datos, s.id, espacio, id)))}
+          sesion={actual}
+          registro={regActual}
+          onCambiarEjercicio={(espacio, id) => intentar(() => onCambio(cambiarEnSemana(datos, actual.id, espacio, id)))}
           onVideo={(id, url) => onCambio({ ...datos, videos: { ...datos.videos, [id]: url } })}
           onDescanso={descanso}
           onFijar={(espacio, nombre) =>
             editar(
-              () => alternarFijado(datos, s.id, espacio),
-              estaFijado(datos, s, espacio) ? `${nombre} vuelve a rotar normalmente.` : `${nombre} queda fijado en las próximas semanas.`,
+              () => alternarFijado(datos, actual.id, espacio),
+              estaFijado(datos, actual, espacio) ? `${nombre} vuelve a rotar normalmente.` : `${nombre} queda fijado en las próximas semanas.`,
             )
           }
           onQuitar={(espacio, nombre) =>
             confirm(`¿Quitar ${nombre} de esta sesión? No volverá las semanas siguientes hasta que lo restaures.`) &&
-            editar(() => quitarEjercicio(datos, s.id, espacio), `Quitaste ${nombre}.`)
+            editar(() => quitarEjercicio(datos, actual.id, espacio), `Quitaste ${nombre}.`)
           }
-          onRestaurar={(espacio, nombre) => editar(() => restaurarEjercicio(datos, s.id, espacio), `${nombre} vuelve a la sesión.`)}
-          onAgregar={(id, nombre) => editar(() => agregarEjercicio(datos, s.id, id), `Agregaste ${nombre}. Se mantiene y progresa las próximas semanas.`)}
-        />
-      ))}
-
-      {temporizador && (
-        <Temporizador
-          estado={temporizador}
-          onCambio={setTemporizador}
-          onCerrar={() => setTemporizador(null)}
-          ajustes={datos.temporizador}
-          onAjustes={(t) => onCambio({ ...datos, temporizador: t })}
+          onRestaurar={(espacio, nombre) => editar(() => restaurarEjercicio(datos, actual.id, espacio), `${nombre} vuelve a la sesión.`)}
+          onAgregar={(id, nombre) => editar(() => agregarEjercicio(datos, actual.id, id), `Agregaste ${nombre}. Se mantiene y progresa las próximas semanas.`)}
         />
       )}
+
+      {actual && !enCurso && !temporizador && (
+        <div className="cta-fija">
+          <button
+            type="button"
+            className={`boton-grande ${regActual && !regActual.enCurso ? '' : 'primario'}`}
+            onClick={() => setRegistrando(actual.id)}
+          >
+            {!regActual ? (
+              <>
+                <Play className="icono" aria-hidden="true" fill="currentColor" /> Empezar {actual.titulo}
+              </>
+            ) : regActual.enCurso ? (
+              <>
+                <Play className="icono" aria-hidden="true" fill="currentColor" /> Continuar sesión (en curso)
+              </>
+            ) : (
+              <>
+                <Check className="icono" aria-hidden="true" /> Registrada ({COMPLETADA[regActual.completada]}) · Editar
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {enCurso && (
+        <PantallaSesion titulo={enCurso.titulo}>
+          <SesionEnCurso
+            datos={datos}
+            plan={plan}
+            sesion={enCurso}
+            existente={regs.find((r) => r.sesionId === enCurso.id)}
+            onBorrador={(r) => onCambio(guardarBorrador(datos, r))}
+            onTerminar={guardar}
+            onCerrar={() => setRegistrando(null)}
+            onDescanso={descanso}
+            onNotaFija={notaFija}
+            temporizador={reloj}
+          />
+        </PantallaSesion>
+      )}
+      {!enCurso && reloj}
+
+      {hoja && (
+        <Hoja titulo="Semana" onCerrar={() => setHoja(false)}>
+          <div className="acciones columna">
+            <button type="button" className="primario" onClick={siguiente} disabled={regs.length === 0}>
+              Cerrar semana y generar la siguiente
+            </button>
+            {regs.length === 0 && <p className="tenue">Registra al menos una sesión para poder pasar a la semana siguiente.</p>}
+            <button type="button" onClick={copiarIA}>
+              Copiar para revisar con IA
+            </button>
+            <button type="button" onClick={regenerar}>
+              Rehacer esta semana con mi perfil actual
+            </button>
+            {!reiniciando && (
+              <button type="button" className="peligro" onClick={() => setReiniciando(true)}>
+                Reiniciar esta semana desde cero
+              </button>
+            )}
+          </div>
+          {reiniciando && (
+            <div className="confirmar" role="alertdialog" aria-label="Confirmar reinicio">
+              <p>
+                <strong>¿Reiniciar la semana {plan.numeroSemana}?</strong> Se vuelve a generar desde cero
+                {regs.length > 0 ? ` y se borran los ${regs.length} registros de esta semana` : ''}. Las semanas cerradas y su
+                historial no se tocan.
+              </p>
+              {totalCambios(datos) > 0 && (
+                <label className="opcion">
+                  <input type="checkbox" checked={borrarCambios} onChange={(e) => setBorrarCambios(e.target.checked)} />
+                  También olvidar mis cambios a mano ({totalCambios(datos)}: fijados, quitados y agregados)
+                </label>
+              )}
+              <div className="acciones">
+                <button type="button" className="peligro" onClick={reiniciar}>
+                  Sí, reiniciar
+                </button>
+                <button type="button" onClick={() => setReiniciando(false)}>
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+          {textoIA && (
+            <label className="formulario" style={{ marginTop: 12 }}>
+              No se pudo copiar automáticamente. Mantén presionado el texto y elige «Copiar».
+              <textarea readOnly rows={10} value={textoIA} onFocus={(e) => e.target.select()} />
+            </label>
+          )}
+          {mensaje?.tipo === 'error' && (
+            <p role="alert" className="mensaje error">
+              {mensaje.texto}
+            </p>
+          )}
+        </Hoja>
+      )}
     </>
+  )
+}
+
+/** Pantalla completa para la sesión en curso: tapa la navegación y bloquea el scroll de atrás. */
+function PantallaSesion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  useEffect(() => {
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = antes
+    }
+  }, [])
+  return (
+    <div className="pantalla-sesion" role="dialog" aria-modal="true" aria-label={`Sesión en curso: ${titulo}`}>
+      {children}
+    </div>
+  )
+}
+
+/** Hoja inferior con las acciones de la semana. */
+function Hoja({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.focus()
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onCerrar()
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [onCerrar])
+  return (
+    <div className="fondo-modal" onClick={(e) => e.target === e.currentTarget && onCerrar()}>
+      <div ref={ref} className="modal tarjeta hoja" role="dialog" aria-modal="true" aria-label={titulo} tabIndex={-1}>
+        <div className="hoja-cabecera">
+          <h2>{titulo}</h2>
+          <button type="button" className="cerrar" aria-label="Cerrar" onClick={onCerrar}>
+            <X aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
   )
 }
 
@@ -304,12 +440,6 @@ interface PropsSesion {
   plan: PlanSemanal
   sesion: SesionPlan
   registro?: RegistroSesion
-  registrando: boolean
-  onRegistrar: () => void
-  onCancelar: () => void
-  onGuardar: (r: RegistroSesion) => void
-  onBorrador: (r: RegistroSesion) => void
-  onNotaFija: (id: string, texto: string) => void
   onCambiarEjercicio: (espacio: number, id: string) => void
   onVideo: (id: string, url: string) => void
   onDescanso: (etiqueta: string, seg: number) => void
@@ -320,24 +450,23 @@ interface PropsSesion {
 }
 
 const COMPLETADA = { si: 'completa', parcial: 'en parte', no: 'no hecha' }
+const CLASE = { DURA: 'Exigente', MEDIA: 'Media', SUAVE: 'Suave' } as const
 
 function Sesion(props: PropsSesion) {
-  const { datos, plan, sesion, registro, registrando, onRegistrar, onCancelar, onGuardar, onCambiarEjercicio, onVideo } = props
+  const { datos, plan, sesion, onCambiarEjercicio, onVideo } = props
   const [editando, setEditando] = useState(false)
   const quitados = quitadosDeSesion(datos, sesion)
   return (
-    <section className={`tarjeta sesion clase-${sesion.clase.toLowerCase()}`}>
+    <section className={`tarjeta sesion clase-${sesion.clase.toLowerCase()}`} aria-label={`${NOMBRE_DIA[sesion.dia]}: ${sesion.titulo}`}>
       <header className="cabecera-sesion">
         <div>
-          <h2>
-            {NOMBRE_DIA[sesion.dia]} <span className="tenue">{fechaCorta(fechaDeDia(plan.semanaInicio, sesion.dia))}</span>
-          </h2>
-          <p className="titulo-sesion">
-            {sesion.titulo}
-            {sesion.minutos && <span className="tenue"> · {sesion.minutos} min</span>}
+          <h2>{sesion.titulo}</h2>
+          <p className="fecha">
+            {NOMBRE_DIA[sesion.dia]} {fechaCorta(fechaDeDia(plan.semanaInicio, sesion.dia))}
+            {sesion.minutos ? ` · ${sesion.minutos} min` : ''} · {sesion.ejercicios.length} ejercicios
           </p>
         </div>
-        <span className="insignia">{sesion.clase === 'DURA' ? 'Exigente' : sesion.clase === 'MEDIA' ? 'Media' : 'Suave'}</span>
+        <span className="insignia">{CLASE[sesion.clase]}</span>
       </header>
       {sesion.nota && <p className="aviso">{sesion.nota}</p>}
       {sesion.avisos.map((a) => (
@@ -345,72 +474,61 @@ function Sesion(props: PropsSesion) {
           {a}
         </p>
       ))}
-      {registrando ? (
-        <SesionEnCurso
-          datos={datos}
-          plan={plan}
-          sesion={sesion}
-          existente={registro}
-          onBorrador={props.onBorrador}
-          onTerminar={onGuardar}
-          onCerrar={onCancelar}
-          onDescanso={props.onDescanso}
-          onNotaFija={props.onNotaFija}
-        />
-      ) : (
-        <>
-          {sesion.calentamiento && <Extra titulo="Calentamiento" bloque={sesion.calentamiento} sesion={sesion} />}
-          <ol className="ejercicios">
-            {sesion.ejercicios.map((ep) => (
-              <Ejercicio
-                key={`${ep.espacio}-${ep.ejercicioId}`}
-                datos={datos}
-                sesion={sesion}
-                ep={ep}
-                editando={editando}
-                onCambiar={onCambiarEjercicio}
-                onVideo={onVideo}
-                onDescanso={props.onDescanso}
-                onFijar={props.onFijar}
-                onQuitar={props.onQuitar}
-              />
-            ))}
-          </ol>
-          {sesion.vueltaCalma && <Extra titulo="Vuelta a la calma" bloque={sesion.vueltaCalma} sesion={sesion} />}
-          {sesion.ejercicios.length === 0 && <p className="tenue">Esta sesión no tiene ejercicios. Agrega alguno o restaura un quitado.</p>}
-          {editando && (
-            <div className="edicion">
-              {quitados.length > 0 && (
-                <div className="subtarjeta">
-                  <p className="tenue">Quitados de esta sesión (no vuelven hasta que los restaures):</p>
-                  <ul className="lista-simple">
-                    {quitados.map((q) => {
-                      const nombre = ejercicio(q.ejercicioId).nombre
-                      return (
-                        <li key={q.espacio}>
-                          <span>{nombre}</span>
-                          <button type="button" onClick={() => props.onRestaurar(q.espacio, nombre)}>
-                            Restaurar
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              )}
-              <AgregarEjercicio datos={datos} sesion={sesion} onAgregar={props.onAgregar} />
+      {sesion.calentamiento && <Extra titulo="Calentamiento" bloque={sesion.calentamiento} sesion={sesion} />}
+      <ol className="ejercicios">
+        {sesion.ejercicios.map((ep) => (
+          <Ejercicio
+            key={`${ep.espacio}-${ep.ejercicioId}`}
+            datos={datos}
+            sesion={sesion}
+            ep={ep}
+            editando={editando}
+            onCambiar={onCambiarEjercicio}
+            onVideo={onVideo}
+            onDescanso={props.onDescanso}
+            onFijar={props.onFijar}
+            onQuitar={props.onQuitar}
+          />
+        ))}
+      </ol>
+      {sesion.vueltaCalma && <Extra titulo="Vuelta a la calma" bloque={sesion.vueltaCalma} sesion={sesion} />}
+      {sesion.ejercicios.length === 0 && <p className="tenue">Esta sesión no tiene ejercicios. Agrega alguno o restaura un quitado.</p>}
+      {editando && (
+        <div className="edicion">
+          {quitados.length > 0 && (
+            <div className="subtarjeta">
+              <p className="tenue">Quitados de esta sesión (no vuelven hasta que los restaures):</p>
+              <ul className="lista-simple">
+                {quitados.map((q) => {
+                  const nombre = ejercicio(q.ejercicioId).nombre
+                  return (
+                    <li key={q.espacio}>
+                      <span>{nombre}</span>
+                      <button type="button" onClick={() => props.onRestaurar(q.espacio, nombre)}>
+                        Restaurar
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           )}
-          <div className="acciones">
-            <button type="button" className={registro && !registro.enCurso ? '' : 'primario'} onClick={onRegistrar}>
-              {!registro ? '▶ Empezar sesión' : registro.enCurso ? '▶ Continuar sesión (en curso)' : `✓ Registrada (${COMPLETADA[registro.completada]}) · Editar`}
-            </button>
-            <button type="button" aria-pressed={editando} onClick={() => setEditando(!editando)}>
-              {editando ? 'Listo' : 'Editar sesión'}
-            </button>
-          </div>
-        </>
+          <AgregarEjercicio datos={datos} sesion={sesion} onAgregar={props.onAgregar} />
+        </div>
       )}
+      <div className="acciones">
+        <button type="button" aria-pressed={editando} className={editando ? 'primario' : ''} onClick={() => setEditando(!editando)}>
+          {editando ? (
+            <>
+              <Check className="icono" aria-hidden="true" /> Listo
+            </>
+          ) : (
+            <>
+              <Pencil className="icono" aria-hidden="true" /> Editar sesión
+            </>
+          )}
+        </button>
+      </div>
     </section>
   )
 }
@@ -481,13 +599,17 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
   }
 
   return (
-    <li className="ejercicio">
+    <li className={`ejercicio${ep.bloque === 'principal' ? ' principal' : ''}`}>
       <details>
         <summary>
           <span className="nombre">
             {e.nombre}
-            {fijado && <span className="marca"> · 📌 Fijado</span>}
-            {agregado && <span className="marca"> · Agregado</span>}
+            {fijado && (
+              <span className="marca">
+                <Pin aria-hidden="true" /> Fijado
+              </span>
+            )}
+            {agregado && <span className="marca">Agregado</span>}
           </span>
           <span className="dosis">
             {textoDosis(ep)}
@@ -526,8 +648,17 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
             <button type="button" onClick={() => setHistorial(true)}>
               Historial
             </button>
+            {seg && (
+              <button type="button" onClick={() => onDescanso(e.nombre, seg)} aria-label={`Iniciar descanso de ${formatoReloj(seg)}`}>
+                <Timer className="icono" aria-hidden="true" /> Descanso {formatoReloj(seg)}
+              </button>
+            )}
           </div>
-          {datos.notasEjercicio[e.id] && <p className="nota-fija">📝 {datos.notasEjercicio[e.id]}</p>}
+          {datos.notasEjercicio[e.id] && (
+            <p className="nota-fija">
+              <StickyNote className="icono" aria-hidden="true" /> {datos.notasEjercicio[e.id]}
+            </p>
+          )}
           {alternativas.length > 0 && (
             <div className="alternativas">
               <p className="tenue">Alternativas aptas para ti:</p>
@@ -558,23 +689,22 @@ function Ejercicio({ datos, sesion, ep, editando, onCambiar, onVideo, onDescanso
         </div>
       </details>
       {historial && <HistorialEjercicio datos={datos} ejercicioId={e.id} unidad={ep.unidad} onCerrar={() => setHistorial(false)} />}
-      {(seg || editando) && (
+      {editando && !readapt && (
         <div className="barra-ejercicio">
-          {seg && (
-            <button type="button" className="descanso" onClick={() => onDescanso(e.nombre, seg)} aria-label={`Iniciar descanso de ${formatoReloj(seg)}`}>
-              ⏱ Descanso {formatoReloj(seg)}
-            </button>
-          )}
-          {editando && !agregado && !readapt && (
+          {!agregado && (
             <button type="button" aria-pressed={fijado} onClick={() => onFijar(ep.espacio, e.nombre)}>
-              {fijado ? 'Soltar' : '📌 Fijar'}
+              {fijado ? (
+                'Soltar'
+              ) : (
+                <>
+                  <Pin className="icono" aria-hidden="true" /> Fijar
+                </>
+              )}
             </button>
           )}
-          {editando && !readapt && (
-            <button type="button" className="peligro" onClick={() => onQuitar(ep.espacio, e.nombre)}>
-              Quitar
-            </button>
-          )}
+          <button type="button" className="peligro" onClick={() => onQuitar(ep.espacio, e.nombre)}>
+            Quitar
+          </button>
         </div>
       )}
     </li>
